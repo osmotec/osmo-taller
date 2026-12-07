@@ -770,11 +770,14 @@
                         </button>
                         <select id="filtroPeriodoReporte" onchange="manejarCambioPeriodoReporte()" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs font-bold text-slate-300 focus:outline-none">
                             <option value="dia">📅 Reporte de Hoy</option>
-                            <option value="por_dia">🗓️ Por Días</option>
+                            <option value="por_dia">🗓️ Por Fecha Elegida</option>
                             <option value="mes">📆 Reporte de este Mes</option>
                             <option value="todos">📜 Histórico Completo</option>
                         </select>
-                        <input type="date" id="fechaEspecificaReporte" onchange="aplicarFiltroReportes()" class="hidden bg-slate-950 border border-cyan-500/50 rounded-xl p-2 text-xs font-bold text-cyan-300 focus:outline-none focus:border-cyan-400">
+                        <div class="flex items-center gap-1.5 bg-slate-950 border border-cyan-500/50 rounded-xl px-2.5 py-1.5">
+                            <span class="text-[11px] text-cyan-400 font-bold">Fecha:</span>
+                            <input type="date" id="fechaEspecificaReporte" onchange="seleccionarFechaDirectaReporte()" class="bg-transparent text-xs font-bold text-cyan-300 focus:outline-none cursor-pointer">
+                        </div>
                     </div>
                 </div>
 
@@ -962,33 +965,26 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
-        function registroCoincideFechaISO(registro, fechaIso) {
-            if (!fechaIso || !registro) return false;
-            const partes = fechaIso.split('-');
+        function registroCoincideFechaExacta(registro, fechaIso) {
+            if (!fechaIso || !registro || !registro.fecha) return false;
+            const fechaParte = String(registro.fecha).split(' ')[0].trim();
+            const partes = fechaParte.split('/');
             if (partes.length !== 3) return false;
-            const [yyyy, mm, dd] = partes;
 
-            if (registro.rawDate) {
-                const fechaRaw = new Date(registro.rawDate);
-                if (!isNaN(fechaRaw.getTime())) {
-                    const rY = fechaRaw.getFullYear();
-                    const rM = String(fechaRaw.getMonth() + 1).padStart(2, '0');
-                    const rD = String(fechaRaw.getDate()).padStart(2, '0');
-                    if (`${rY}-${rM}-${rD}` === fechaIso) return true;
-                }
-                if (String(registro.rawDate).startsWith(fechaIso)) return true;
+            const [yyyy, mm, dd] = fechaIso.split('-');
+            const diaReg = Number(partes[0]);
+            const mesReg = Number(partes[1]);
+            const anioReg = Number(partes[2]);
+
+            // Comparación estricta dd/mm/yyyy
+            if (diaReg === Number(dd) && mesReg === Number(mm) && anioReg === Number(yyyy)) {
+                return true;
             }
-
-            const textoFecha = String(registro.fecha || '');
-            const sinCeros = `${Number(dd)}/${Number(mm)}/${yyyy}`;
-            const conCeros = `${dd}/${mm}/${yyyy}`;
-            const formatoUSConCeros = `${mm}/${dd}/${yyyy}`;
-            const formatoUSSinCeros = `${Number(mm)}/${Number(dd)}/${yyyy}`;
-
-            return textoFecha.includes(conCeros) ||
-                   textoFecha.includes(sinCeros) ||
-                   textoFecha.includes(formatoUSConCeros) ||
-                   textoFecha.includes(formatoUSSinCeros);
+            // Respaldo si algún registro quedó guardado como mm/dd/yyyy
+            if (mesReg === Number(dd) && diaReg === Number(mm) && anioReg === Number(yyyy)) {
+                return true;
+            }
+            return false;
         }
 
         function escapeHtml(str) {
@@ -3178,17 +3174,20 @@
             window.open(urlWsp, '_blank');
         }
 
+        function seleccionarFechaDirectaReporte() {
+            const selector = document.getElementById('filtroPeriodoReporte');
+            if (selector) {
+                selector.value = 'por_dia';
+            }
+            aplicarFiltroReportes();
+        }
+
         function manejarCambioPeriodoReporte() {
             const filtro = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
             const inputFecha = document.getElementById('fechaEspecificaReporte');
             if (inputFecha) {
-                if (filtro === 'por_dia') {
-                    inputFecha.classList.remove('hidden');
-                    if (!inputFecha.value) {
-                        inputFecha.value = obtenerFechaHoyISO();
-                    }
-                } else {
-                    inputFecha.classList.add('hidden');
+                if (!inputFecha.value || filtro === 'dia') {
+                    inputFecha.value = obtenerFechaHoyISO();
                 }
             }
             aplicarFiltroReportes();
@@ -3197,19 +3196,19 @@
         function obtenerRegistrosFiltradosReporte() {
             const filtro = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
             const fechaElegida = document.getElementById('fechaEspecificaReporte')?.value || obtenerFechaHoyISO();
-            const hoyStr = new Date().toLocaleDateString();
+            const hoyISO = obtenerFechaHoyISO();
             const mesActualStr = new Date().toISOString().slice(0, 7);
 
             const ventasFiltradas = todasLasVentasGlobal.filter(v => {
-                if (filtro === 'dia') return v.fecha && v.fecha.includes(hoyStr);
-                if (filtro === 'por_dia') return registroCoincideFechaISO(v, fechaElegida);
+                if (filtro === 'dia') return registroCoincideFechaExacta(v, hoyISO);
+                if (filtro === 'por_dia') return registroCoincideFechaExacta(v, fechaElegida);
                 if (filtro === 'mes') return v.rawDate && v.rawDate.startsWith(mesActualStr);
                 return true;
             });
 
             const gastosFiltrados = todosLosGastosGlobal.filter(g => {
-                if (filtro === 'dia') return g.fecha && g.fecha.includes(hoyStr);
-                if (filtro === 'por_dia') return registroCoincideFechaISO(g, fechaElegida);
+                if (filtro === 'dia') return registroCoincideFechaExacta(g, hoyISO);
+                if (filtro === 'por_dia') return registroCoincideFechaExacta(g, fechaElegida);
                 if (filtro === 'mes') return g.rawDate && g.rawDate.startsWith(mesActualStr);
                 return true;
             });
@@ -3222,16 +3221,16 @@
 
             let totalIngresos = 0;
             let totalGanancias = 0;
-            let totalGastos = gastosFiltrados.reduce((acc, g) => acc + (g.monto || 0), 0);
+            let totalGastos = gastosFiltrados.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
 
             ventasFiltradas.forEach(v => {
-                totalIngresos += v.total || 0;
+                totalIngresos += Number(v.total) || 0;
                 if (v.gananciaTotal !== undefined) {
-                    totalGanancias += v.gananciaTotal;
+                    totalGanancias += Number(v.gananciaTotal) || 0;
                 } else if (Array.isArray(v.productos)) {
                     v.productos.forEach(p => {
-                        let costoItem = p.costo || 0;
-                        totalGanancias += (p.precio - costoItem) * p.cantidad;
+                        let costoItem = Number(p.costo) || 0;
+                        totalGanancias += ((Number(p.precio) || 0) - costoItem) * (Number(p.cantidad) || 0);
                     });
                 }
             });
@@ -3259,26 +3258,28 @@
         function renderizarReporteVentas(ventas) {
             const tabla = document.getElementById('tablaReporteVentas');
             tabla.innerHTML = '';
-            if (ventas.length === 0) { 
-                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin ventas en este período.</td></tr>`; 
-                return; 
+            if (ventas.length === 0) {
+                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin ventas en este período.</td></tr>`;
+                return;
             }
 
             ventas.forEach(v => {
                 const prods = Array.isArray(v.productos) ? v.productos : [];
                 let detalleStr = prods.map(p => {
-                    let gananciaItem = (p.precio - (p.costo || 0)) * p.cantidad;
+                    let gananciaItem = ((Number(p.precio) || 0) - (Number(p.costo) || 0)) * (Number(p.cantidad) || 0);
                     return `<b>${p.cantidad}x</b> ${escapeHtml(p.nombre)} <span class="text-slate-500">(Ganancia: Q.${gananciaItem.toFixed(2)})</span>`;
                 }).join('<br>');
 
-                let gananciaVenta = v.gananciaTotal !== undefined ? v.gananciaTotal : prods.reduce((acc, p) => acc + ((p.precio - (p.costo || 0)) * p.cantidad), 0);
+                let gananciaVenta = v.gananciaTotal !== undefined
+                    ? (Number(v.gananciaTotal) || 0)
+                    : prods.reduce((acc, p) => acc + (((Number(p.precio) || 0) - (Number(p.costo) || 0)) * (Number(p.cantidad) || 0)), 0);
                 const cliTexto = v.clienteNombre ? `<div class="text-cyan-400 font-bold mt-0.5">👤 ${escapeHtml(v.clienteNombre)} (${escapeHtml(v.clienteNit || 'CF')})</div>` : '';
 
                 tabla.innerHTML += `
                     <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40 text-xs">
                         <td class="p-3 text-slate-400">${escapeHtml(v.fecha)}${cliTexto}</td>
                         <td class="p-3 font-medium text-slate-200 leading-relaxed">${detalleStr}</td>
-                        <td class="p-3 font-bold text-emerald-400">Q. ${(v.total || 0).toFixed(2)}</td>
+                        <td class="p-3 font-bold text-emerald-400">Q. ${(Number(v.total) || 0).toFixed(2)}</td>
                         <td class="p-3 font-bold text-cyan-400">Q. ${gananciaVenta.toFixed(2)}</td>
                         <td class="p-3 text-center">
                             <button type="button" onclick="anularVentaYDevolverStock('${v.id}')" class="text-amber-300 text-xs px-2.5 py-1 bg-amber-950/60 hover:bg-amber-900/60 rounded-lg font-bold border border-amber-700/60 transition">↩️ Anular y Devolver</button>
@@ -3519,4 +3520,4 @@
         }
     </script>
 </body>
-    </html>
+</html>
