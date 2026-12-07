@@ -1955,6 +1955,13 @@
             renderizarCatalogoPOS(filtrados);
         }
 
+        function limpiarBusquedaVenta() {
+            const inputVenta = document.getElementById('buscarVentaInput');
+            if (!inputVenta) return;
+            inputVenta.value = '';
+            renderizarCatalogoPOS(todosLosProductosGlobal);
+        }
+
         function agregarAlCarritoDesdePOS(id) {
             const prod = todosLosProductosGlobal.find(p => p.id === id);
             if (!prod || prod.stock <= 0) {
@@ -1972,6 +1979,7 @@
                 carritoVenta.push({ id: prod.id, nombre: prod.nombre, costo: prod.costo || 0, precio: prod.precio, cantidad: 1 });
             }
             actualizarCarritoUI();
+            limpiarBusquedaVenta();
         }
 
         function cambiarCantidadCarrito(index, cambio) {
@@ -3207,9 +3215,38 @@
             });
         }
 
-        document.getElementById('buscarTienda').addEventListener('input', (e) => {
+        const buscarTiendaInput = document.getElementById('buscarTienda');
+        buscarTiendaInput.addEventListener('input', (e) => {
             const txt = e.target.value.toLowerCase();
             renderizarInventario(todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt)));
+        });
+        buscarTiendaInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.target.value = '';
+                renderizarInventario(todosLosProductosGlobal);
+            }
+        });
+
+        const buscarVentaInputEl = document.getElementById('buscarVentaInput');
+        buscarVentaInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const txt = e.target.value.trim().toLowerCase();
+                if (!txt) {
+                    limpiarBusquedaVenta();
+                    return;
+                }
+                const coincidencias = todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt));
+                const exacta = coincidencias.find(p => (p.nombre || '').toLowerCase() === txt);
+                const objetivo = exacta || coincidencias[0];
+
+                if (objetivo) {
+                    agregarAlCarritoDesdePOS(objetivo.id);
+                } else {
+                    limpiarBusquedaVenta();
+                }
+            }
         });
 
         document.getElementById('buscarReporteVentas').addEventListener('input', (e) => {
