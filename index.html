@@ -759,25 +759,33 @@
 
             <!-- VISTA REPORTES -->
             <div id="vistaTiendaReportes" class="hidden space-y-6">
-                <div class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div>
+                <div class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+                    <div class="min-w-0">
                         <h2 class="text-sm font-mono font-bold text-slate-200">📊 Reportes Financieros de Tienda</h2>
                         <p class="text-xs text-slate-400 font-mono">Visualiza ingresos, ganancias netas, gastos operativos y utilidad real por día, mes o histórico</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto font-mono">
-                        <button type="button" onclick="enviarWhatsAppAgotadosReportes()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs shadow-md transition flex items-center gap-1.5">
-                            📱 Enviar Reporte Agotados WSP
-                        </button>
-                        <select id="filtroPeriodoReporte" onchange="manejarCambioPeriodoReporte()" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs font-bold text-slate-300 focus:outline-none">
-                            <option value="dia">📅 Reporte de Hoy</option>
-                            <option value="por_dia">🗓️ Por Fecha Elegida</option>
-                            <option value="mes">📆 Reporte de este Mes</option>
-                            <option value="todos">📜 Histórico Completo</option>
-                        </select>
-                        <div class="flex items-center gap-1.5 bg-slate-950 border border-cyan-500/50 rounded-xl px-2.5 py-1.5">
-                            <span class="text-[11px] text-cyan-400 font-bold">Fecha:</span>
-                            <input type="date" id="fechaEspecificaReporte" onchange="seleccionarFechaDirectaReporte()" class="bg-transparent text-xs font-bold text-cyan-300 focus:outline-none cursor-pointer">
+
+                    <!-- Barra de Filtros Rediseñada Estilo Consola -->
+                    <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto font-mono bg-slate-950/90 p-2 rounded-2xl border border-slate-800/90 shadow-inner">
+                        <div class="relative flex items-center bg-slate-900/90 border border-slate-700/80 hover:border-cyan-500/60 rounded-xl px-3 py-2 transition flex-1 sm:flex-initial min-w-[180px]">
+                            <span class="text-sm mr-2 select-none">🗓️</span>
+                            <select id="filtroPeriodoReporte" onchange="manejarCambioPeriodoReporte()" class="w-full bg-transparent text-xs font-bold text-slate-100 focus:outline-none cursor-pointer pr-2">
+                                <option value="dia" class="bg-slate-900 text-slate-100">Reporte de Hoy</option>
+                                <option value="por_dia" class="bg-slate-900 text-slate-100">Por Fecha Elegida</option>
+                                <option value="mes" class="bg-slate-900 text-slate-100">Reporte de este Mes</option>
+                                <option value="todos" class="bg-slate-900 text-slate-100">Histórico Completo</option>
+                            </select>
                         </div>
+
+                        <label for="fechaEspecificaReporte" class="flex items-center justify-between gap-2 bg-cyan-950/35 border border-cyan-500/50 hover:border-cyan-400 rounded-xl px-3 py-2 transition cursor-pointer flex-1 sm:flex-initial min-w-[175px]">
+                            <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-extrabold select-none">Fecha:</span>
+                            <input type="date" id="fechaEspecificaReporte" onchange="seleccionarFechaDirectaReporte()" class="bg-transparent text-xs font-bold text-cyan-200 focus:outline-none cursor-pointer">
+                        </label>
+
+                        <button type="button" onclick="enviarWhatsAppAgotadosReportes()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow-[0_0_12px_rgba(16,185,129,0.25)] transition flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto">
+                            <span>📱</span>
+                            <span>Agotados WSP</span>
+                        </button>
                     </div>
                 </div>
 
@@ -878,6 +886,21 @@
                     ⬆️ Restaurar desde Archivo (.JSON)
                     <input type="file" id="inputArchivoRespaldo" accept=".json,application/json" onchange="restaurarRespaldoGlobalJSON(event)" class="hidden">
                 </label>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="text-[11px] font-bold text-rose-400">🧹 Depuración Anual de Ventas y Gastos:</div>
+                <div class="flex items-center gap-2">
+                    <select id="selectAnioDepurar" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 font-bold focus:outline-none focus:border-rose-500">
+                        <option value="">-- Seleccione año --</option>
+                    </select>
+                    <button type="button" onclick="depurarAnioVentasYGastos()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs shadow transition shrink-0">
+                        🗑️ Respaldar y Borrar Año
+                    </button>
+                </div>
+                <p class="text-[10px] text-slate-500 leading-tight">
+                    Descarga primero un respaldo JSON del año elegido y luego elimina solo ventas y gastos de ese año (no borra productos ni clientes).
+                </p>
             </div>
 
             <p id="estadoRespaldoTexto" class="text-[11px] text-slate-400 text-center min-h-[16px]">
@@ -1058,7 +1081,7 @@
             return null;
         }
 
-        // ================= RESPALDO / RESTAURACIÓN GLOBAL (TALLER + TIENDA) =================
+        // ================= RESPALDO / RESTAURACIÓN / DEPURACIÓN ANUAL =================
         function actualizarContadoresRespaldoModal() {
             const setText = (id, val) => {
                 const el = document.getElementById(id);
@@ -1074,8 +1097,50 @@
             setText('respaldoCorrelativo', proximoCorrelativoCotizacion);
         }
 
+        function obtenerAnioRegistro(reg) {
+            if (!reg) return null;
+            if (reg.rawDate && /^\d{4}-/.test(String(reg.rawDate))) {
+                return String(reg.rawDate).slice(0, 4);
+            }
+            if (reg.fecha) {
+                const fechaParte = String(reg.fecha).split(' ')[0].trim();
+                const partes = fechaParte.split('/');
+                if (partes.length === 3 && partes[2].length === 4) {
+                    return partes[2];
+                }
+            }
+            return null;
+        }
+
+        function poblarSelectAniosDepuracion() {
+            const sel = document.getElementById('selectAnioDepurar');
+            if (!sel) return;
+            const prevVal = sel.value;
+            const aniosSet = new Set();
+            todasLasVentasGlobal.forEach(v => {
+                const a = obtenerAnioRegistro(v);
+                if (a) aniosSet.add(a);
+            });
+            todosLosGastosGlobal.forEach(g => {
+                const a = obtenerAnioRegistro(g);
+                if (a) aniosSet.add(a);
+            });
+
+            const aniosOrdenados = Array.from(aniosSet).sort();
+            sel.innerHTML = '<option value="">-- Seleccione año --</option>';
+            aniosOrdenados.forEach(anio => {
+                const cantVentas = todasLasVentasGlobal.filter(v => obtenerAnioRegistro(v) === anio).length;
+                const cantGastos = todosLosGastosGlobal.filter(g => obtenerAnioRegistro(g) === anio).length;
+                sel.innerHTML += `<option value="${anio}">Año ${anio} (${cantVentas} ventas, ${cantGastos} gastos)</option>`;
+            });
+            if (prevVal && aniosSet.has(prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
         function abrirModalRespaldo() {
             actualizarContadoresRespaldoModal();
+            poblarSelectAniosDepuracion();
             const estadoEl = document.getElementById('estadoRespaldoTexto');
             if (estadoEl) estadoEl.textContent = 'Incluye Taller y Tienda / POS en un solo archivo.';
             document.getElementById('modalRespaldo').classList.remove('hidden');
@@ -1083,6 +1148,82 @@
 
         function cerrarModalRespaldo() {
             document.getElementById('modalRespaldo').classList.add('hidden');
+        }
+
+        async function depurarAnioVentasYGastos() {
+            const anio = document.getElementById('selectAnioDepurar')?.value;
+            const estadoEl = document.getElementById('estadoRespaldoTexto');
+
+            if (!anio) {
+                alert('Seleccione el año que desea respaldar y depurar.');
+                return;
+            }
+
+            const ventasAnio = todasLasVentasGlobal.filter(v => obtenerAnioRegistro(v) === anio);
+            const gastosAnio = todosLosGastosGlobal.filter(g => obtenerAnioRegistro(g) === anio);
+
+            if (ventasAnio.length === 0 && gastosAnio.length === 0) {
+                alert(`No hay ventas ni gastos registrados en el año ${anio}.`);
+                return;
+            }
+
+            const confirmacion = prompt(
+                `⚠️ ATENCIÓN: Se descargará un respaldo del año ${anio} y luego se ELIMINARÁN:\n` +
+                `• ${ventasAnio.length} ventas\n` +
+                `• ${gastosAnio.length} gastos\n\n` +
+                `Para confirmar, escriba el año exacto (${anio}):`
+            );
+
+            if (confirmacion !== anio) {
+                alert('Operación cancelada. No se borró ningún registro.');
+                return;
+            }
+
+            try {
+                if (!db) throw new Error('Firestore no está disponible.');
+
+                const payloadAnual = {
+                    sistema: "OSMOTEC CONSOLA v3.2 - CIERRE ANUAL",
+                    proyectoFirebase: firebaseConfig.projectId,
+                    anioDepurado: anio,
+                    fechaExportacion: new Date().toISOString(),
+                    ventas_tienda: ventasAnio,
+                    gastos_caja: gastosAnio
+                };
+                const blob = new Blob([JSON.stringify(payloadAnual, null, 2)], { type: "application/json;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const enlace = document.createElement("a");
+                enlace.href = url;
+                enlace.download = `Respaldo_Cierre_Anual_${anio}_OSMOTEC.json`;
+                document.body.appendChild(enlace);
+                enlace.click();
+                document.body.removeChild(enlace);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                if (estadoEl) estadoEl.textContent = `Respaldo ${anio} descargado. Eliminando registros en lotes...`;
+
+                const refsABorrar = [
+                    ...ventasAnio.map(v => db.collection('ventas_tienda').doc(v.id)),
+                    ...gastosAnio.map(g => db.collection('gastos_caja').doc(g.id))
+                ];
+
+                const TAMANO_LOTE = 450;
+                for (let i = 0; i < refsABorrar.length; i += TAMANO_LOTE) {
+                    const batch = db.batch();
+                    const bloque = refsABorrar.slice(i, i + TAMANO_LOTE);
+                    bloque.forEach(ref => batch.delete(ref));
+                    await batch.commit();
+                }
+
+                poblarSelectAniosDepuracion();
+                actualizarContadoresRespaldoModal();
+                if (estadoEl) estadoEl.textContent = `¡Depuración del año ${anio} completada! (${refsABorrar.length} registros eliminados)`;
+                alert(`¡Listo! Se guardó el archivo Respaldo_Cierre_Anual_${anio}_OSMOTEC.json y se eliminaron ${ventasAnio.length} ventas y ${gastosAnio.length} gastos del año ${anio}.`);
+            } catch (err) {
+                console.error('Error al depurar año:', err);
+                if (estadoEl) estadoEl.textContent = 'Error al depurar: ' + err.message;
+                alert('Ocurrió un error al depurar el año: ' + err.message);
+            }
         }
 
         function descargarRespaldoGlobalJSON() {
@@ -2943,6 +3084,7 @@
                 actualizarResumenCajaDiaria();
                 aplicarFiltroReportes();
                 actualizarContadoresRespaldoModal();
+                poblarSelectAniosDepuracion();
             }, (err) => {
                 console.error('Error listener gastos_caja:', err);
             });
@@ -3105,6 +3247,7 @@
                 actualizarResumenCajaDiaria();
                 aplicarFiltroReportes();
                 actualizarContadoresRespaldoModal();
+                poblarSelectAniosDepuracion();
             }, (err) => {
                 console.error('Error listener ventas_tienda:', err);
             });
