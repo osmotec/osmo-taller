@@ -854,13 +854,13 @@
 
     <!-- ================= MODAL DE RESPALDO / RESTAURACIÓN GLOBAL ================= -->
     <div id="modalRespaldo" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 font-mono">
-        <div class="max-w-lg w-full bg-slate-900 border border-cyan-500/40 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <div>
+        <div class="max-w-lg w-full bg-slate-900 border border-cyan-500/40 rounded-3xl p-6 shadow-2xl space-y-4 min-w-0 overflow-hidden">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 gap-2">
+                <div class="min-w-0">
                     <h2 class="text-sm font-black text-cyan-400">💾 RESPALDO GLOBAL (TALLER + TIENDA)</h2>
-                    <p class="text-[11px] text-slate-400">Proyecto: osmoapp-edf62 • Copia en JSON</p>
+                    <p class="text-[11px] text-slate-400 truncate">Proyecto: osmoapp-edf62 • Copia en JSON</p>
                 </div>
-                <button type="button" onclick="cerrarModalRespaldo()" class="text-slate-400 hover:text-white text-sm px-2 py-1 rounded-lg bg-slate-800">✕</button>
+                <button type="button" onclick="cerrarModalRespaldo()" class="text-slate-400 hover:text-white text-sm px-2 py-1 rounded-lg bg-slate-800 shrink-0">✕</button>
             </div>
 
             <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-1.5 text-slate-300">
@@ -888,13 +888,13 @@
                 </label>
             </div>
 
-            <div class="pt-3 border-t border-slate-800 space-y-2">
+            <div class="pt-3 border-t border-slate-800 space-y-2 min-w-0">
                 <div class="text-[11px] font-bold text-rose-400">🧹 Depuración Anual de Ventas y Gastos:</div>
-                <div class="flex items-center gap-2">
-                    <select id="selectAnioDepurar" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 font-bold focus:outline-none focus:border-rose-500">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+                    <select id="selectAnioDepurar" class="flex-1 min-w-0 w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 font-bold focus:outline-none focus:border-rose-500 truncate">
                         <option value="">-- Seleccione año --</option>
                     </select>
-                    <button type="button" onclick="depurarAnioVentasYGastos()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs shadow transition shrink-0">
+                    <button type="button" onclick="depurarAnioVentasYGastos()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs shadow transition shrink-0 w-full sm:w-auto text-center">
                         🗑️ Respaldar y Borrar Año
                     </button>
                 </div>
@@ -3663,4 +3663,4 @@
         }
     </script>
 </body>
-</html>
+    </html>
