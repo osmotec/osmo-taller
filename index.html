@@ -671,9 +671,10 @@
                         <form id="gastoForm" class="space-y-3 font-mono">
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Categoría</label>
-                                <select id="categoriaGasto" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                <select id="categoriaGasto" onchange="evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto').value) || 0)" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
                                     <option value="Compra Insumos / Repuestos">Compra Insumos / Repuestos</option>
                                     <option value="Gasto Operativo Diario">Gasto Operativo Diario</option>
+                                    <option value="Gasto Fijo Mensual (Renta/Luz/Int)">Gasto Fijo Mensual (Renta/Luz/Int)</option>
                                     <option value="Pago de Servicios">Pago de Servicios (Luz/Internet)</option>
                                     <option value="Viáticos / Envíos">Viáticos / Envíos</option>
                                     <option value="Retiro de Efectivo">Retiro de Efectivo</option>
@@ -681,12 +682,18 @@
                             </div>
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Descripción / Detalle</label>
-                                <input type="text" id="descripcionGasto" required placeholder="Ej: Compra de tinta, flete..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                <input type="text" id="descripcionGasto" required placeholder="Ej: Compra de tinta, flete, renta mes..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
                             </div>
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Monto (Q.)</label>
                                 <input type="number" step="0.01" min="0.01" id="montoGasto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-rose-300 font-bold">
                             </div>
+
+                            <div id="alertaMitadGananciaGasto" class="hidden bg-amber-950/70 border border-amber-500/60 text-amber-200 rounded-xl p-3 text-xs space-y-1">
+                                <div class="font-bold text-amber-300">⚠️ Alerta: Supera la mitad de la ganancia bruta + Q. 1.00</div>
+                                <div id="detalleAlertaMitadGanancia" class="text-[11px] text-amber-100/90 leading-snug"></div>
+                            </div>
+
                             <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-xl text-sm shadow-[0_0_15px_rgba(225,29,72,0.3)] transition">
                                 ➖ Registrar Salida de Efectivo
                             </button>
@@ -999,11 +1006,9 @@
             const mesReg = Number(partes[1]);
             const anioReg = Number(partes[2]);
 
-            // Comparación estricta dd/mm/yyyy
             if (diaReg === Number(dd) && mesReg === Number(mm) && anioReg === Number(yyyy)) {
                 return true;
             }
-            // Respaldo si algún registro quedó guardado como mm/dd/yyyy
             if (mesReg === Number(dd) && diaReg === Number(mm) && anioReg === Number(yyyy)) {
                 return true;
             }
@@ -1505,6 +1510,7 @@
                 document.getElementById('vistaTiendaCaja').classList.remove('hidden');
                 document.getElementById('btnTabCaja').className = estiloActivo;
                 actualizarResumenCajaDiaria();
+                evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
             } else if (vista === 'reportes') {
                 document.getElementById('vistaTiendaReportes').classList.remove('hidden');
                 document.getElementById('btnTabReportes').className = estiloActivo;
@@ -3047,6 +3053,76 @@
         }
 
         // ================= CIERRE DE CAJA DIARIO Y GASTOS OPERATIVOS =================
+        function calcularGananciaBrutaHoy() {
+            const hoyISO = obtenerFechaHoyISO();
+            const ventasHoy = todasLasVentasGlobal.filter(v => registroCoincideFechaExacta(v, hoyISO));
+            let gananciaBruta = 0;
+
+            ventasHoy.forEach(v => {
+                if (v.gananciaTotal !== undefined && v.gananciaTotal !== null) {
+                    gananciaBruta += Number(v.gananciaTotal) || 0;
+                } else if (Array.isArray(v.productos)) {
+                    v.productos.forEach(p => {
+                        const costoItem = Number(p.costo) || 0;
+                        gananciaBruta += ((Number(p.precio) || 0) - costoItem) * (Number(p.cantidad) || 0);
+                    });
+                }
+            });
+
+            return gananciaBruta;
+        }
+
+        function obtenerGastosDiariosHoyTotal() {
+            const hoyISO = obtenerFechaHoyISO();
+            return todosLosGastosGlobal
+                .filter(g => registroCoincideFechaExacta(g, hoyISO) && g.categoria !== 'Gasto Fijo Mensual (Renta/Luz/Int)')
+                .reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+        }
+
+        function evaluarAlertaMitadGanancia(montoAdicional = 0) {
+            const cajaAlerta = document.getElementById('alertaMitadGananciaGasto');
+            const detalleAlerta = document.getElementById('detalleAlertaMitadGanancia');
+            const categoriaActual = document.getElementById('categoriaGasto')?.value || '';
+            if (!cajaAlerta || !detalleAlerta) return { supera: false };
+
+            if (categoriaActual === 'Gasto Fijo Mensual (Renta/Luz/Int)') {
+                cajaAlerta.classList.add('hidden');
+                detalleAlerta.innerHTML = '';
+                return { supera: false };
+            }
+
+            const gananciaBrutaHoy = calcularGananciaBrutaHoy();
+            const gastosHoyPrevios = obtenerGastosDiariosHoyTotal();
+            const gastosProyectados = gastosHoyPrevios + (Number(montoAdicional) || 0);
+            const mitadGanancia = gananciaBrutaHoy / 2;
+            const umbralAlerta = mitadGanancia + 1;
+
+            const supera = gastosProyectados >= umbralAlerta;
+
+            if (supera && montoAdicional > 0) {
+                detalleAlerta.innerHTML =
+                    `Ganancia bruta hoy: <b>Q. ${gananciaBrutaHoy.toFixed(2)}</b> • Mitad + Q.1: <b>Q. ${umbralAlerta.toFixed(2)}</b><br>` +
+                    `Gastos diarios hoy con este registro: <b class="text-rose-300">Q. ${gastosProyectados.toFixed(2)}</b> (exceso sobre umbral: <b>Q. ${(gastosProyectados - umbralAlerta).toFixed(2)}</b>).`;
+                cajaAlerta.classList.remove('hidden');
+            } else {
+                cajaAlerta.classList.add('hidden');
+                detalleAlerta.innerHTML = '';
+            }
+
+            return {
+                supera,
+                gananciaBrutaHoy,
+                mitadGanancia,
+                umbralAlerta,
+                gastosProyectados
+            };
+        }
+
+        const montoGastoInput = document.getElementById('montoGasto');
+        montoGastoInput.addEventListener('input', () => {
+            evaluarAlertaMitadGanancia(parseFloat(montoGastoInput.value) || 0);
+        });
+
         const gastoForm = document.getElementById('gastoForm');
         gastoForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -3055,6 +3131,19 @@
                 alert('Ingrese un monto válido mayor a 0.');
                 return;
             }
+
+            const infoAlerta = evaluarAlertaMitadGanancia(monto);
+            if (infoAlerta.supera) {
+                const continuar = confirm(
+                    `⚠️ ALERTA DE GASTO\n\n` +
+                    `Con este gasto de Q. ${monto.toFixed(2)}, los gastos diarios de hoy sumarían Q. ${infoAlerta.gastosProyectados.toFixed(2)}, ` +
+                    `superando la mitad de la ganancia bruta de hoy (Q. ${infoAlerta.mitadGanancia.toFixed(2)}) en más de Q. 1.00 ` +
+                    `(límite: Q. ${infoAlerta.umbralAlerta.toFixed(2)}).\n\n` +
+                    `¿Desea registrar el gasto de todos modos?`
+                );
+                if (!continuar) return;
+            }
+
             const fechaActual = new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             try {
                 await db.collection('gastos_caja').add({
@@ -3066,6 +3155,7 @@
                 });
                 alert('¡Salida de efectivo registrada en caja!');
                 gastoForm.reset();
+                evaluarAlertaMitadGanancia(0);
             } catch (err) {
                 console.error('Error al registrar gasto:', err);
                 alert('No se pudo registrar el gasto: ' + err.message);
@@ -3085,6 +3175,7 @@
                 aplicarFiltroReportes();
                 actualizarContadoresRespaldoModal();
                 poblarSelectAniosDepuracion();
+                evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
             }, (err) => {
                 console.error('Error listener gastos_caja:', err);
             });
@@ -3248,6 +3339,7 @@
                 aplicarFiltroReportes();
                 actualizarContadoresRespaldoModal();
                 poblarSelectAniosDepuracion();
+                evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
             }, (err) => {
                 console.error('Error listener ventas_tienda:', err);
             });
