@@ -744,7 +744,27 @@
                         </div>
 
                         <div>
-                            <h3 class="text-xs font-bold text-slate-300 mb-2">📋 Historial de Gastos y Salidas de Efectivo</h3>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                <h3 class="text-xs font-bold text-slate-300">📋 Historial de Gastos y Salidas de Efectivo</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    <select id="filtroDiaGasto" onchange="renderizarTablaGastos()" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-slate-200 font-bold focus:outline-none focus:border-cyan-500">
+                                        <option value="">Día: Todos</option>
+                                    </select>
+                                    <select id="filtroMesGasto" onchange="renderizarTablaGastos()" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-slate-200 font-bold focus:outline-none focus:border-cyan-500">
+                                        <option value="">Mes: Todos</option>
+                                    </select>
+                                    <select id="filtroAnioGasto" onchange="renderizarTablaGastos()" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-slate-200 font-bold focus:outline-none focus:border-cyan-500">
+                                        <option value="">Año: Todos</option>
+                                    </select>
+                                    <button type="button" onclick="limpiarFiltrosGastos()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2 py-1 rounded-lg font-bold transition">
+                                        Limpiar
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center text-[11px] text-slate-400 mb-2 bg-slate-950/80 border border-slate-800/80 rounded-lg px-3 py-1.5">
+                                <span>Mostrando: <b id="resumenFiltroGastosTexto" class="text-cyan-300">Todos los registros</b></span>
+                                <span>Subtotal filtrado: <b id="subtotalGastosFiltrados" class="text-rose-400">Q. 0.00</b></span>
+                            </div>
                             <div class="overflow-x-auto max-h-[260px] overflow-y-auto border border-slate-800/80 rounded-xl">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
@@ -1509,6 +1529,8 @@
             } else if (vista === 'caja') {
                 document.getElementById('vistaTiendaCaja').classList.remove('hidden');
                 document.getElementById('btnTabCaja').className = estiloActivo;
+                poblarFiltrosFechaGastos();
+                renderizarTablaGastos(todosLosGastosGlobal);
                 actualizarResumenCajaDiaria();
                 evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
             } else if (vista === 'reportes') {
@@ -3162,6 +3184,96 @@
             }
         });
 
+        const NOMBRES_MESES_GASTO = {
+            '01': 'Enero', '02': 'Febrero', '03': 'Marzo', '04': 'Abril',
+            '05': 'Mayo', '06': 'Junio', '07': 'Julio', '08': 'Agosto',
+            '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre'
+        };
+
+        function extraerPartesFechaGasto(gasto) {
+            if (gasto && gasto.rawDate) {
+                const d = new Date(gasto.rawDate);
+                if (!Number.isNaN(d.getTime())) {
+                    const anio = String(d.getFullYear());
+                    const mes = String(d.getMonth() + 1).padStart(2, '0');
+                    const dia = String(d.getDate()).padStart(2, '0');
+                    return { dia, mes, anio };
+                }
+            }
+
+            if (gasto && gasto.fecha) {
+                const fechaParte = String(gasto.fecha).split(' ')[0].trim();
+                const partes = fechaParte.split('/');
+                if (partes.length === 3) {
+                    const p0 = Number(partes[0]);
+                    const p1 = Number(partes[1]);
+                    const anio = String(partes[2]).trim();
+                    let diaNum = p0;
+                    let mesNum = p1;
+                    if (p1 > 12 && p0 <= 12) {
+                        diaNum = p1;
+                        mesNum = p0;
+                    }
+                    return {
+                        dia: String(diaNum).padStart(2, '0'),
+                        mes: String(mesNum).padStart(2, '0'),
+                        anio
+                    };
+                }
+            }
+
+            return { dia: '', mes: '', anio: '' };
+        }
+
+        function poblarFiltrosFechaGastos() {
+            const selDia = document.getElementById('filtroDiaGasto');
+            const selMes = document.getElementById('filtroMesGasto');
+            const selAnio = document.getElementById('filtroAnioGasto');
+            if (!selDia || !selMes || !selAnio) return;
+
+            const prevDia = selDia.value;
+            const prevMes = selMes.value;
+            const prevAnio = selAnio.value;
+
+            const diasSet = new Set();
+            const mesesSet = new Set();
+            const aniosSet = new Set();
+
+            todosLosGastosGlobal.forEach(g => {
+                const { dia, mes, anio } = extraerPartesFechaGasto(g);
+                if (dia) diasSet.add(dia);
+                if (mes) mesesSet.add(mes);
+                if (anio) aniosSet.add(anio);
+            });
+
+            const diasOrdenados = Array.from(diasSet).sort((a, b) => Number(a) - Number(b));
+            const mesesOrdenados = Array.from(mesesSet).sort((a, b) => Number(a) - Number(b));
+            const aniosOrdenados = Array.from(aniosSet).sort((a, b) => Number(b) - Number(a));
+
+            selDia.innerHTML = '<option value="">Día: Todos</option>' +
+                diasOrdenados.map(d => `<option value="${d}">${d}</option>`).join('');
+
+            selMes.innerHTML = '<option value="">Mes: Todos</option>' +
+                mesesOrdenados.map(m => `<option value="${m}">${NOMBRES_MESES_GASTO[m] || m} (${m})</option>`).join('');
+
+            selAnio.innerHTML = '<option value="">Año: Todos</option>' +
+                aniosOrdenados.map(a => `<option value="${a}">${a}</option>`).join('');
+
+            if (prevDia && diasSet.has(prevDia)) selDia.value = prevDia;
+            if (prevMes && mesesSet.has(prevMes)) selMes.value = prevMes;
+            if (prevAnio && aniosSet.has(prevAnio)) selAnio.value = prevAnio;
+        }
+
+        function limpiarFiltrosGastos() {
+            const selDia = document.getElementById('filtroDiaGasto');
+            const selMes = document.getElementById('filtroMesGasto');
+            const selAnio = document.getElementById('filtroAnioGasto');
+            if (selDia) selDia.value = '';
+            if (selMes) selMes.value = '';
+            if (selAnio) selAnio.value = '';
+            renderizarTablaGastos();
+        }
+
         if (db) {
             db.collection('gastos_caja').onSnapshot((snapshot) => {
                 const list = [];
@@ -3170,6 +3282,7 @@
                 });
                 list.sort((a, b) => String(b.rawDate || '').localeCompare(String(a.rawDate || '')));
                 todosLosGastosGlobal = list;
+                poblarFiltrosFechaGastos();
                 renderizarTablaGastos(todosLosGastosGlobal);
                 actualizarResumenCajaDiaria();
                 aplicarFiltroReportes();
@@ -3181,21 +3294,55 @@
             });
         }
 
-        function renderizarTablaGastos(gastos) {
+        function renderizarTablaGastos(gastos = todosLosGastosGlobal) {
             const tabla = document.getElementById('tablaGastosCaja');
             if (!tabla) return;
+
+            const diaSel = document.getElementById('filtroDiaGasto')?.value || '';
+            const mesSel = document.getElementById('filtroMesGasto')?.value || '';
+            const anioSel = document.getElementById('filtroAnioGasto')?.value || '';
+
+            const filtrados = gastos.filter(g => {
+                const { dia, mes, anio } = extraerPartesFechaGasto(g);
+                if (diaSel && dia !== diaSel) return false;
+                if (mesSel && mes !== mesSel) return false;
+                if (anioSel && anio !== anioSel) return false;
+                return true;
+            });
+
+            const subtotal = filtrados.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
+            const subtotalEl = document.getElementById('subtotalGastosFiltrados');
+            const resumenEl = document.getElementById('resumenFiltroGastosTexto');
+
+            if (subtotalEl) subtotalEl.textContent = `Q. ${subtotal.toFixed(2)}`;
+            if (resumenEl) {
+                const partesTexto = [];
+                if (diaSel) partesTexto.push(`Día ${diaSel}`);
+                if (mesSel) partesTexto.push(NOMBRES_MESES_GASTO[mesSel] || `Mes ${mesSel}`);
+                if (anioSel) partesTexto.push(`Año ${anioSel}`);
+                resumenEl.textContent = partesTexto.length > 0
+                    ? `${partesTexto.join(' / ')} (${filtrados.length})`
+                    : `Todos (${filtrados.length})`;
+            }
+
             tabla.innerHTML = '';
-            if (gastos.length === 0) {
-                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin gastos o salidas registradas.</td></tr>`;
+            if (filtrados.length === 0) {
+                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin gastos o salidas para el filtro seleccionado.</td></tr>`;
                 return;
             }
-            gastos.forEach(g => {
+
+            filtrados.forEach(g => {
+                const { dia, mes, anio } = extraerPartesFechaGasto(g);
+                const etiquetaFecha = (dia && mes && anio)
+                    ? `<div class="text-slate-200 font-bold">${dia}/${mes}/${anio}</div><div class="text-[10px] text-slate-400">${escapeHtml(g.fecha || '')}</div>`
+                    : `<span class="text-slate-400">${escapeHtml(g.fecha || '')}</span>`;
+
                 tabla.innerHTML += `
                     <tr class="hover:bg-slate-900/60 border-b border-slate-800/40">
-                        <td class="p-2.5 text-slate-400">${escapeHtml(g.fecha)}</td>
+                        <td class="p-2.5">${etiquetaFecha}</td>
                         <td class="p-2.5 text-cyan-400 font-bold">${escapeHtml(g.categoria)}</td>
                         <td class="p-2.5 text-slate-200">${escapeHtml(g.descripcion)}</td>
-                        <td class="p-2.5 font-bold text-rose-400">- Q. ${(g.monto || 0).toFixed(2)}</td>
+                        <td class="p-2.5 font-bold text-rose-400">- Q. ${(Number(g.monto) || 0).toFixed(2)}</td>
                         <td class="p-2.5 text-center">
                             <button type="button" onclick="if(confirm('¿Eliminar este registro de gasto?')) db.collection('gastos_caja').doc('${g.id}').delete()" class="text-red-400 px-2 py-0.5 bg-red-950/50 border border-red-900/50 rounded">Eliminar</button>
                         </td>
@@ -3755,4 +3902,4 @@
         }
     </script>
 </body>
-    </html>
+</html>
