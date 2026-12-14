@@ -278,6 +278,128 @@
                 </div>
             </div>
 
+            <!-- ================= VENTANA FLOTANTE 1: DIAGNÓSTICO INICIAL ================= -->
+            <div id="modalDiagnosticoInicial" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 font-mono" role="dialog" aria-modal="true" onclick="if(event.target===this) cerrarModalDiagnosticoInicial()">
+                <div class="max-w-lg w-full max-h-[88vh] overflow-y-auto bg-slate-900 border border-cyan-500/40 rounded-3xl p-4 sm:p-5 shadow-[0_0_40px_rgba(6,182,212,0.2)] space-y-3">
+                    <div class="flex justify-between items-start border-b border-slate-800 pb-2.5 gap-3">
+                        <div class="min-w-0">
+                            <h2 id="osmoDiagModalTitulo" class="text-sm font-black text-cyan-400 truncate">🔍 DIAGNÓSTICO INICIAL</h2>
+                            <p id="osmoDiagModalSubtitulo" class="text-[11px] text-slate-400 truncate mt-0.5">Cliente / Equipo</p>
+                        </div>
+                        <button type="button" onclick="cerrarModalDiagnosticoInicial()" aria-label="Cerrar" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 shrink-0">✕</button>
+                    </div>
+
+                    <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl px-3 py-2 text-xs text-rose-300 max-h-16 overflow-y-auto">
+                        <span class="font-bold text-rose-400">Falla reportada:</span>
+                        <span id="osmoDiagModalFalla" class="text-slate-200">—</span>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs">
+                        <div>
+                            <label for="osmoDiagWhatsappTelefono" class="block text-slate-400 font-bold mb-1">📱 WhatsApp cliente (Guatemala)</label>
+                            <input id="osmoDiagWhatsappTelefono" type="tel" placeholder="Ej. 35650881" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-emerald-400 font-bold focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label for="osmoDiagnosticoInicial" class="block text-cyan-400 font-bold mb-1">🔍 Diagnóstico inicial</label>
+                            <textarea id="osmoDiagnosticoInicial" oninput="generarMensajeDiagnosticoOsmo()" placeholder="Falla detectada en revisión técnica..." class="w-full h-24 overflow-y-auto resize-none bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
+                        </div>
+
+                        <div class="flex justify-between items-center gap-2 pt-0.5">
+                            <span class="text-[11px] font-bold text-cyan-300">💬 Mensaje WSP diagnóstico inicial</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="generarMensajeDiagnosticoOsmo()" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline">🔄 Actualizar</button>
+                                <button type="button" onclick="enviarWhatsappDiagnosticoOsmo()" class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black px-3 py-1.5 rounded-xl text-[11px] shadow transition">
+                                    📱 Enviar Diagnóstico
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="osmoMensajeDiagnostico" class="w-full h-24 overflow-y-auto resize-none bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-2.5 text-xs">
+                        <button type="button" onclick="cerrarModalDiagnosticoInicial()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl transition">
+                            Cancelar
+                        </button>
+                        <button type="button" onclick="guardarDiagnosticoInicialModal()" class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black px-4 py-2 rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.3)] transition">
+                            💾 Guardar Diagnóstico
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VENTANA FLOTANTE 2: REPORTE FINAL, COSTOS Y ESTADO ================= -->
+            <div id="modalReporteFinal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 font-mono" role="dialog" aria-modal="true" onclick="if(event.target===this) cerrarModalReporteFinal()">
+                <div class="max-w-lg w-full max-h-[88vh] overflow-y-auto bg-slate-900 border border-emerald-500/40 rounded-3xl p-4 sm:p-5 shadow-[0_0_40px_rgba(16,185,129,0.2)] space-y-3">
+                    <div class="flex justify-between items-start border-b border-slate-800 pb-2.5 gap-3">
+                        <div class="min-w-0">
+                            <h2 id="osmoRepModalTitulo" class="text-sm font-black text-emerald-400 truncate">📌 REPORTE FINAL Y COBRO</h2>
+                            <p id="osmoRepModalSubtitulo" class="text-[11px] text-slate-400 truncate mt-0.5">Cliente / Equipo</p>
+                        </div>
+                        <button type="button" onclick="cerrarModalReporteFinal()" aria-label="Cerrar" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 shrink-0">✕</button>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs">
+                        <div>
+                            <label for="osmoRepWhatsappTelefono" class="block text-slate-400 font-bold mb-1">📱 WhatsApp cliente (Guatemala)</label>
+                            <input id="osmoRepWhatsappTelefono" type="tel" placeholder="Ej. 35650881" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-emerald-400 font-bold focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label for="osmoReporteFinal" class="block text-emerald-400 font-bold mb-1">📌 Reporte final / Trabajo realizado</label>
+                            <textarea id="osmoReporteFinal" oninput="generarMensajeReporteFinalOsmo()" placeholder="Repuestos instalados, limpieza o ajuste realizado..." class="w-full h-20 overflow-y-auto resize-none bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label for="osmoCostoTotal" class="block text-slate-400 font-bold mb-1">💰 Costo total reparación (Q.)</label>
+                                <input id="osmoCostoTotal" type="number" step="0.01" min="0" placeholder="0.00" oninput="recalcularSaldoOsmo(); generarMensajeReporteFinalOsmo();" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                            </div>
+
+                            <div>
+                                <label for="osmoAnticipo" class="block text-slate-400 font-bold mb-1">💵 Anticipo / Abono (Q.)</label>
+                                <input id="osmoAnticipo" type="number" step="0.01" min="0" placeholder="0.00" oninput="recalcularSaldoOsmo(); generarMensajeReporteFinalOsmo();" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-cyan-300 focus:outline-none focus:border-emerald-500">
+                            </div>
+
+                            <div>
+                                <label for="osmoSaldoPendiente" class="block text-slate-400 font-bold mb-1">🧾 Saldo pendiente (Q.)</label>
+                                <input id="osmoSaldoPendiente" type="text" readonly value="Q0.00" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-2 text-xs font-black text-amber-400">
+                            </div>
+
+                            <div>
+                                <label for="osmoEstadoEntrega" class="block text-slate-400 font-bold mb-1">📌 Estado de la orden</label>
+                                <select id="osmoEstadoEntrega" onchange="generarMensajeReporteFinalOsmo()" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs font-bold text-slate-200 focus:outline-none focus:border-emerald-500">
+                                    <option value="Pendiente">Pendiente</option>
+                                    <option value="Reparado">Reparado</option>
+                                    <option value="No reparado">No reparado</option>
+                                    <option value="Entregado">Entregado</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center gap-2 pt-0.5">
+                            <span class="text-[11px] font-bold text-emerald-400">💬 Mensaje WSP reporte final</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="generarMensajeReporteFinalOsmo()" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline">🔄 Actualizar</button>
+                                <button type="button" onclick="enviarWhatsappReporteFinalOsmo()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black px-3 py-1.5 rounded-xl text-[11px] shadow transition">
+                                    📱 Enviar Reporte Final
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="osmoMensajeReporteFinal" class="w-full h-24 overflow-y-auto resize-none bg-slate-950 border border-slate-800 rounded-xl p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-2.5 text-xs">
+                        <button type="button" onclick="cerrarModalReporteFinal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl transition">
+                            Cancelar
+                        </button>
+                        <button type="button" onclick="guardarReporteFinalModal()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black px-4 py-2 rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.3)] transition">
+                            💾 Guardar Reporte Final
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div id="vistaGarantia" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
                 <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 lg:col-span-1 h-fit">
                     <h2 class="text-sm font-mono font-bold text-cyan-400 mb-4 border-b border-slate-800 pb-2">🛡️ Asignar Garantía</h2>
@@ -303,12 +425,12 @@
                 </section>
 
                 <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 lg:col-span-2 flex flex-col items-center justify-center text-center">
-                    <h2 class="text-sm font-mono font-bold text-slate-200 mb-2 border-b border-slate-800 pb-2 w-full text-left">📱 Vista Previa Etiqueta QR</h2>
-                    <div id="seccionImpresionQR" class="p-1.5 border-2 border-dashed border-cyan-500/40 rounded-xl bg-slate-950 flex flex-col items-center justify-between shadow-lg" style="width: 4cm; height: 4cm;">
+                    <h2 class="text-sm font-mono font-bold text-slate-200 mb-2 border-b border-slate-800 pb-2 w-full text-left">📱 Vista Previa Etiqueta QR (Cuadro de Recorte 4 × 4 cm)</h2>
+                    <div id="seccionImpresionQR" class="p-1.5 border-2 border-dashed border-cyan-500/60 rounded-xl bg-slate-950 flex flex-col items-center justify-between shadow-lg" style="width: 4cm; height: 4cm;">
                         <span class="text-[7px] font-mono font-bold text-cyan-400 leading-none">OSMOTEC • GARANTÍA</span>
-                        <div id="qrcode" class="flex justify-center items-center bg-white p-0.5 rounded" style="width: 2.6cm; height: 2.6cm;"></div>
+                        <div id="qrcode" class="flex justify-center items-center bg-white p-0.5 rounded" style="width: 2.5cm; height: 2.5cm;"></div>
                         <div id="qrSiguenosBadge" class="text-[6px] font-mono font-black text-cyan-300 tracking-wider uppercase leading-none">¡SÍGUENOS!</div>
-                        <div id="qrInfoTexto" class="text-[5.5px] font-mono text-slate-300 font-medium leading-tight text-center w-full">Seleccione un equipo</div>
+                        <div id="qrInfoTexto" class="text-[5.5px] font-mono text-slate-300 font-medium leading-tight text-center w-full truncate">Seleccione un equipo</div>
                     </div>
                     <button type="button" onclick="imprimirEtiquetaQRModal()" class="mt-4 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-mono font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition">
                         🖨️ Imprimir en la Esquina Superior Izquierda
@@ -352,37 +474,46 @@
 
             <!-- ================= VISTAS DE TIENDA ================= -->
             <div id="vistaTiendaInventario" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
-                <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 lg:col-span-1 h-fit">
-                    <h2 id="tituloFormProducto" class="text-sm font-mono font-bold text-emerald-400 mb-4 border-b border-slate-800 pb-2">📦 Nuevo Producto / Accesorio</h2>
-                    <form id="tiendaForm" class="space-y-3 font-mono">
-                        <input type="hidden" id="editProductId">
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Nombre del Producto</label>
-                            <input type="text" id="nombreProducto" required placeholder="Ej: Mouse gamer..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 lg:col-span-1 h-fit space-y-4">
+                    <div>
+                        <h2 id="tituloFormProducto" class="text-sm font-mono font-bold text-emerald-400 mb-4 border-b border-slate-800 pb-2">📦 Nuevo Producto / Accesorio</h2>
+                        <form id="tiendaForm" class="space-y-3 font-mono">
+                            <input type="hidden" id="editProductId">
                             <div>
-                                <label class="block text-xs text-slate-400 mb-1">Costo (Q.)</label>
-                                <input type="number" step="0.01" min="0" id="costoProducto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                <label class="block text-xs text-slate-400 mb-1">Nombre del Producto</label>
+                                <input type="text" id="nombreProducto" required placeholder="Ej: Mouse gamer..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Costo (Q.)</label>
+                                    <input type="number" step="0.01" min="0" id="costoProducto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Venta (Q.)</label>
+                                    <input type="number" step="0.01" min="0" id="precioProducto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                </div>
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-400 mb-1">Venta (Q.)</label>
-                                <input type="number" step="0.01" min="0" id="precioProducto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
+                                <label class="block text-xs text-slate-400 mb-1">Stock / Cantidad</label>
+                                <input type="number" min="0" id="stockProducto" required placeholder="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
                             </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-400 mb-1">Stock / Cantidad</label>
-                            <input type="number" min="0" id="stockProducto" required placeholder="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm text-slate-200">
-                        </div>
-                        <div class="flex gap-2 pt-2">
-                            <button type="submit" id="btnGuardarProducto" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl text-sm shadow-[0_0_15px_rgba(16,185,129,0.3)] transition">
-                                Guardar en Inventario
-                            </button>
-                            <button type="button" id="btnCancelarEdicion" onclick="cancelarEdicionProducto()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-4 rounded-xl text-sm">
-                                Cancelar
-                            </button>
-                        </div>
-                    </form>
+                            <div class="flex gap-2 pt-2">
+                                <button type="submit" id="btnGuardarProducto" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl text-sm shadow-[0_0_15px_rgba(16,185,129,0.3)] transition">
+                                    Guardar en Inventario
+                                </button>
+                                <button type="button" id="btnCancelarEdicion" onclick="cancelarEdicionProducto()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 px-4 rounded-xl text-sm">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800 font-mono">
+                        <button type="button" onclick="enviarWhatsAppAgotadosReportes()" class="w-full bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-emerald-500/40 font-extrabold py-2.5 px-4 rounded-xl text-xs shadow transition flex items-center justify-center gap-2">
+                            <span>📱</span>
+                            <span>Enviar Agotados (<span id="badgeAgotadosInventario">0</span>)</span>
+                        </button>
+                    </div>
                 </section>
 
                 <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 lg:col-span-2 space-y-4">
@@ -704,7 +835,6 @@
                         <div class="flex flex-col sm:flex-row justify-between items-center border-b border-slate-800 pb-3 gap-2">
                             <div>
                                 <h2 class="text-sm font-bold text-cyan-400">🔐 Arqueo y Cierre de Caja (Hoy: <span id="fechaHoyCaja"></span>)</h2>
-                                <p class="text-[11px] text-slate-400">Cuadre automático entre ingresos por ventas y salidas de efectivo</p>
                             </div>
                             <button type="button" onclick="imprimirCierreCajaPDF()" class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs shadow transition">
                                 🖨️ Imprimir Cierre del Día
@@ -789,10 +919,8 @@
                 <div class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
                     <div class="min-w-0">
                         <h2 class="text-sm font-mono font-bold text-slate-200">📊 Reportes Financieros de Tienda</h2>
-                        <p class="text-xs text-slate-400 font-mono">Visualiza ingresos, ganancias netas, gastos operativos y utilidad real por día, mes o histórico</p>
                     </div>
 
-                    <!-- Barra de Filtros Rediseñada Estilo Consola -->
                     <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto font-mono bg-slate-950/90 p-2 rounded-2xl border border-slate-800/90 shadow-inner">
                         <div class="relative flex items-center bg-slate-900/90 border border-slate-700/80 hover:border-cyan-500/60 rounded-xl px-3 py-2 transition flex-1 sm:flex-initial min-w-[180px]">
                             <span class="text-sm mr-2 select-none">🗓️</span>
@@ -800,7 +928,7 @@
                                 <option value="dia" class="bg-slate-900 text-slate-100">Reporte de Hoy</option>
                                 <option value="por_dia" class="bg-slate-900 text-slate-100">Por Fecha Elegida</option>
                                 <option value="mes" class="bg-slate-900 text-slate-100">Reporte de este Mes</option>
-                                <option value="todos" class="bg-slate-900 text-slate-100">Histórico Completo</option>
+                                <option value="todos" class="bg-slate-900 text-slate-100">Todo el Historial</option>
                             </select>
                         </div>
 
@@ -808,11 +936,6 @@
                             <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-extrabold select-none">Fecha:</span>
                             <input type="date" id="fechaEspecificaReporte" onchange="seleccionarFechaDirectaReporte()" class="bg-transparent text-xs font-bold text-cyan-200 focus:outline-none cursor-pointer">
                         </label>
-
-                        <button type="button" onclick="enviarWhatsAppAgotadosReportes()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl text-xs shadow-[0_0_12px_rgba(16,185,129,0.25)] transition flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto">
-                            <span>📱</span>
-                            <span>Agotados WSP</span>
-                        </button>
                     </div>
                 </div>
 
@@ -891,7 +1014,7 @@
             </div>
 
             <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-1.5 text-slate-300">
-                <div class="font-bold text-emerald-400 mb-1">Registros listos para respaldar:</div>
+                <div class="font-bold text-emerald-400 mb-1">Registros cargados en memoria:</div>
                 <div class="grid grid-cols-2 gap-1.5 text-[11px]">
                     <div>🛠️ Órdenes: <b id="respaldoCountOrdenes" class="text-cyan-400">0</b></div>
                     <div>👨‍🔧 Técnicos: <b id="respaldoCountTecnicos" class="text-cyan-400">0</b></div>
@@ -950,6 +1073,8 @@
 
         const URL_FACEBOOK_OSMOTEC = "https://www.facebook.com/tecnologiaosmo";
         const URL_LOGO_OSMO = "https://osmotec.github.io/osmo-taller/osmo.jpg";
+        const DIAS_VENTANA_HISTORIAL = 90;
+        const LIMITE_DOCS_HISTORIAL = 400;
         let osmoImagenDataUrl = "osmo.jpg";
 
         (function precargarLogoBase64() {
@@ -1006,6 +1131,15 @@
         let eqSeleccionadoGarantia = null;
         let filtroEstadoOrdenActual = 'Todos';
         let proximoCorrelativoCotizacion = 1;
+        let ordenDiagnosticoActivaId = null;
+        let ordenReporteActivaId = null;
+
+        function obtenerFechaCorteISO(diasAtras = DIAS_VENTANA_HISTORIAL) {
+            const d = new Date();
+            d.setDate(d.getDate() - diasAtras);
+            d.setHours(0, 0, 0, 0);
+            return d.toISOString();
+        }
 
         function obtenerFechaHoyISO() {
             const ahora = new Date();
@@ -1509,6 +1643,7 @@
                 document.getElementById('vistaTiendaInventario').classList.remove('hidden');
                 document.getElementById('vistaTiendaInventario').classList.add('grid');
                 document.getElementById('btnTabInventario').className = estiloActivo;
+                actualizarBadgeAgotadosInventario();
             } else if (vista === 'ventas') {
                 document.getElementById('vistaTiendaVentas').classList.remove('hidden');
                 document.getElementById('vistaTiendaVentas').classList.add('grid');
@@ -1615,6 +1750,7 @@
                     datosOrden.diagnosticoInicial = 'Pendiente...';
                     datosOrden.reporteFinal = 'Pendiente...';
                     datosOrden.costoReparacion = '0.00';
+                    datosOrden.anticipoReparacion = 0;
                     datosOrden.estadoPago = 'Pendiente pago';
                     datosOrden.estado = 'Pendiente';
                     datosOrden.rawTimestamp = Date.now();
@@ -1817,6 +1953,203 @@
             return true;
         }
 
+        // ================= VENTANAS FLOTANTES INDEPENDIENTES: DIAGNÓSTICO Y REPORTE FINAL =================
+        function normalizarTelefonoGt(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            return digits.startsWith('502') ? digits : `502${digits}`;
+        }
+
+        function recalcularSaldoOsmo() {
+            const costo = parseFloat(document.getElementById('osmoCostoTotal')?.value) || 0;
+            const anticipo = parseFloat(document.getElementById('osmoAnticipo')?.value) || 0;
+            const saldo = Math.max(0, costo - anticipo);
+            const saldoEl = document.getElementById('osmoSaldoPendiente');
+            if (saldoEl) saldoEl.value = `Q${saldo.toFixed(2)}`;
+            return saldo;
+        }
+
+        function generarMensajeDiagnosticoOsmo() {
+            const orden = todasLasOrdenesGlobal.find(o => o.id === ordenDiagnosticoActivaId) || {};
+            const numOrden = orden.numeroOrden || 1;
+            const cliente = orden.cliente || 'Cliente';
+            const equipo = `${orden.marca || ''} ${orden.modelo || ''}`.trim() || 'Equipo';
+            const diagInicial = (document.getElementById('osmoDiagnosticoInicial')?.value || '').trim() || 'En revisión';
+
+            const texto = [
+                `Hola *${cliente}*, le saludamos de *OSMOTEC, Los Amates*.`,
+                `Le compartimos el *diagnóstico inicial* de su equipo (*#${numOrden} - ${equipo}*):`,
+                ``,
+                `🔍 *Diagnóstico inicial:* ${diagInicial}`,
+                ``,
+                `Quedamos a la orden para cualquier consulta.`
+            ].join('\n');
+
+            const msgEl = document.getElementById('osmoMensajeDiagnostico');
+            if (msgEl) msgEl.value = texto;
+        }
+
+        function generarMensajeReporteFinalOsmo() {
+            const orden = todasLasOrdenesGlobal.find(o => o.id === ordenReporteActivaId) || {};
+            const numOrden = orden.numeroOrden || 1;
+            const cliente = orden.cliente || 'Cliente';
+            const equipo = `${orden.marca || ''} ${orden.modelo || ''}`.trim() || 'Equipo';
+            const repFinal = (document.getElementById('osmoReporteFinal')?.value || '').trim() || 'En proceso';
+            const costo = (parseFloat(document.getElementById('osmoCostoTotal')?.value) || 0).toFixed(2);
+            const anticipo = (parseFloat(document.getElementById('osmoAnticipo')?.value) || 0).toFixed(2);
+            const saldo = recalcularSaldoOsmo().toFixed(2);
+            const estado = document.getElementById('osmoEstadoEntrega')?.value || 'Pendiente';
+
+            const texto = [
+                `Hola *${cliente}*, le saludamos de *OSMOTEC, Los Amates*.`,
+                `Le compartimos el *reporte final* de su equipo (*#${numOrden} - ${equipo}*):`,
+                ``,
+                `🛠️ *Reporte final:* ${repFinal}`,
+                `💰 *Total:* Q. ${costo} | *Anticipo:* Q. ${anticipo} | *Saldo:* Q. ${saldo}`,
+                `📌 *Estado:* ${estado}`,
+                ``,
+                `¡Gracias por su preferencia!`
+            ].join('\n');
+
+            const msgEl = document.getElementById('osmoMensajeReporteFinal');
+            if (msgEl) msgEl.value = texto;
+        }
+
+        function abrirModalDiagnosticoInicial(ordenId) {
+            const orden = todasLasOrdenesGlobal.find(o => o.id === ordenId);
+            if (!orden) return;
+
+            cerrarModalReporteFinal();
+            ordenDiagnosticoActivaId = orden.id;
+
+            document.getElementById('osmoDiagModalTitulo').textContent = `🔍 DIAGNÓSTICO INICIAL — ORDEN #${orden.numeroOrden || 1}`;
+            document.getElementById('osmoDiagModalSubtitulo').textContent =
+                `${orden.cliente || 'Sin cliente'} • ${orden.marca || ''} ${orden.modelo || ''} (${orden.tipoEquipo || 'Equipo'})`.trim();
+            document.getElementById('osmoDiagModalFalla').textContent = orden.errorReportado || 'Sin detalle';
+            document.getElementById('osmoDiagWhatsappTelefono').value = orden.whatsapp || '';
+
+            const diagVal = (orden.diagnosticoInicial && orden.diagnosticoInicial !== 'Pendiente...') ? orden.diagnosticoInicial : '';
+            document.getElementById('osmoDiagnosticoInicial').value = diagVal;
+
+            generarMensajeDiagnosticoOsmo();
+            document.getElementById('modalDiagnosticoInicial').classList.remove('hidden');
+            setTimeout(() => document.getElementById('osmoDiagnosticoInicial')?.focus(), 60);
+        }
+
+        function cerrarModalDiagnosticoInicial() {
+            ordenDiagnosticoActivaId = null;
+            document.getElementById('modalDiagnosticoInicial').classList.add('hidden');
+        }
+
+        function abrirModalReporteFinal(ordenId) {
+            const orden = todasLasOrdenesGlobal.find(o => o.id === ordenId);
+            if (!orden) return;
+
+            cerrarModalDiagnosticoInicial();
+            ordenReporteActivaId = orden.id;
+
+            document.getElementById('osmoRepModalTitulo').textContent = `📌 REPORTE FINAL — ORDEN #${orden.numeroOrden || 1}`;
+            document.getElementById('osmoRepModalSubtitulo').textContent =
+                `${orden.cliente || 'Sin cliente'} • ${orden.marca || ''} ${orden.modelo || ''} (${orden.tipoEquipo || 'Equipo'})`.trim();
+            document.getElementById('osmoRepWhatsappTelefono').value = orden.whatsapp || '';
+
+            const repVal = (orden.reporteFinal && orden.reporteFinal !== 'Pendiente...') ? orden.reporteFinal : '';
+            document.getElementById('osmoReporteFinal').value = repVal;
+            document.getElementById('osmoCostoTotal').value = orden.costoReparacion ?? '0.00';
+            document.getElementById('osmoAnticipo').value = orden.anticipoReparacion ?? 0;
+            document.getElementById('osmoEstadoEntrega').value = orden.estado || 'Pendiente';
+
+            recalcularSaldoOsmo();
+            generarMensajeReporteFinalOsmo();
+            document.getElementById('modalReporteFinal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('osmoReporteFinal')?.focus(), 60);
+        }
+
+        function cerrarModalReporteFinal() {
+            ordenReporteActivaId = null;
+            document.getElementById('modalReporteFinal').classList.add('hidden');
+        }
+
+        function enviarWhatsappDiagnosticoOsmo() {
+            const telefono = normalizarTelefonoGt(document.getElementById('osmoDiagWhatsappTelefono')?.value);
+            const mensaje = (document.getElementById('osmoMensajeDiagnostico')?.value || '').trim();
+            if (!telefono) {
+                alert('Ingrese un número de WhatsApp válido del cliente.');
+                return;
+            }
+            window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        function enviarWhatsappReporteFinalOsmo() {
+            const telefono = normalizarTelefonoGt(document.getElementById('osmoRepWhatsappTelefono')?.value);
+            const mensaje = (document.getElementById('osmoMensajeReporteFinal')?.value || '').trim();
+            if (!telefono) {
+                alert('Ingrese un número de WhatsApp válido del cliente.');
+                return;
+            }
+            window.open(`https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener,noreferrer');
+        }
+
+        async function guardarDiagnosticoInicialModal() {
+            if (!ordenDiagnosticoActivaId) return;
+            const id = ordenDiagnosticoActivaId;
+            const diagRaw = (document.getElementById('osmoDiagnosticoInicial')?.value || '').trim();
+            const whatsappVal = (document.getElementById('osmoDiagWhatsappTelefono')?.value || '').trim();
+
+            const payload = {
+                diagnosticoInicial: diagRaw || 'Pendiente...',
+                whatsapp: whatsappVal
+            };
+
+            try {
+                await db.collection('ordenes_taller').doc(id).update(payload);
+                const ordenLocal = todasLasOrdenesGlobal.find(o => o.id === id);
+                if (ordenLocal) Object.assign(ordenLocal, payload);
+                aplicarFiltrosOrdenes();
+                renderizarDiagnosticoYReportes(todasLasOrdenesGlobal);
+                alert('¡Diagnóstico inicial guardado!');
+                cerrarModalDiagnosticoInicial();
+            } catch (err) {
+                console.error('Error al guardar diagnóstico inicial:', err);
+                alert('No se pudo guardar el diagnóstico: ' + err.message);
+            }
+        }
+
+        async function guardarReporteFinalModal() {
+            if (!ordenReporteActivaId) return;
+            const id = ordenReporteActivaId;
+            const repRaw = (document.getElementById('osmoReporteFinal')?.value || '').trim();
+            const costoNum = parseFloat(document.getElementById('osmoCostoTotal')?.value) || 0;
+            const anticipoNum = parseFloat(document.getElementById('osmoAnticipo')?.value) || 0;
+            const saldoNum = recalcularSaldoOsmo();
+            const estadoVal = document.getElementById('osmoEstadoEntrega')?.value || 'Pendiente';
+            const whatsappVal = (document.getElementById('osmoRepWhatsappTelefono')?.value || '').trim();
+
+            const payload = {
+                reporteFinal: repRaw || 'Pendiente...',
+                costoReparacion: costoNum.toFixed(2),
+                anticipoReparacion: anticipoNum,
+                saldoPendiente: saldoNum,
+                estadoPago: saldoNum <= 0 && costoNum > 0 ? 'Pagado' : 'Pendiente pago',
+                estado: estadoVal,
+                whatsapp: whatsappVal
+            };
+
+            try {
+                await db.collection('ordenes_taller').doc(id).update(payload);
+                const ordenLocal = todasLasOrdenesGlobal.find(o => o.id === id);
+                if (ordenLocal) Object.assign(ordenLocal, payload);
+                actualizarContadoresEstadoOrden();
+                aplicarFiltrosOrdenes();
+                renderizarDiagnosticoYReportes(todasLasOrdenesGlobal);
+                alert('¡Reporte final guardado!');
+                cerrarModalReporteFinal();
+            } catch (err) {
+                console.error('Error al guardar reporte final:', err);
+                alert('No se pudo guardar el reporte final: ' + err.message);
+            }
+        }
+
         function renderizarDiagnosticoYReportes(ordenes) {
             const tablaDiag = document.getElementById('tablaDiagnosticoInicial');
             const tablaFinal = document.getElementById('tablaReporteFinal');
@@ -1860,11 +2193,11 @@
                             <td class="p-3 text-slate-300">${escapeHtml(o.cliente)}<br><a href="https://wa.me/502${waClean}" target="_blank" class="text-emerald-400 font-bold hover:underline">📱 ${escapeHtml(o.whatsapp)}</a></td>
                             <td class="p-3">
                                 <div class="font-bold text-red-400 mb-1">Falla: ${escapeHtml(o.errorReportado)}</div>
-                                <textarea id="diag_${o.id}" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="Escribir diagnóstico...">${escapeHtml(o.diagnosticoInicial || '')}</textarea>
+                                <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-xs text-cyan-200 max-h-20 overflow-y-auto whitespace-pre-line">${escapeHtml(o.diagnosticoInicial || 'Pendiente...')}</div>
                             </td>
                             <td class="p-3 text-center space-y-1">
-                                <button type="button" onclick="guardarDiagnostico('${o.id}')" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs">💾 Guardar</button>
-                                <a href="https://wa.me/502${waClean}?text=${encodeURIComponent(`Hola *${o.cliente}*, sobre su equipo *#${o.numeroOrden || 1} - ${o.marca} ${o.modelo}* en OSMOTEC:\nDiagnóstico inicial: ${o.diagnosticoInicial || 'En revisión'}`)}" target="_blank" class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs">📱 WSP Diagnóstico</a>
+                                <button type="button" onclick="abrirModalDiagnosticoInicial('${o.id}')" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs shadow">🔍 Diagnóstico</button>
+                                <a href="https://wa.me/502${waClean}?text=${encodeURIComponent(`Hola *${o.cliente}*, le saludamos de *OSMOTEC, Los Amates*.\nLe compartimos el *diagnóstico inicial* de su equipo (*#${o.numeroOrden || 1} - ${o.marca} ${o.modelo}*):\n\n🔍 *Diagnóstico inicial:* ${o.diagnosticoInicial || 'En revisión'}`)}" target="_blank" class="block w-full text-center bg-emerald-600 hover:bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs">📱 WSP Diagnóstico</a>
                                 <button type="button" onclick="eliminarDiagnostico('${o.id}')" class="w-full bg-red-950/50 text-red-400 text-[11px] px-2 py-1 rounded-lg font-bold border border-red-900/50">🗑️ Limpiar</button>
                             </td>
                         </tr>
@@ -1877,45 +2210,26 @@
             } else {
                 ordenesFinal.forEach(o => {
                     const waClean = String(o.whatsapp || '').replace(/\D/g, '');
-                    let mensajeWspFinal = `Hola *${o.cliente}*, le saludamos de *OSMOTEC*.\n\nInformación sobre su equipo (*#${o.numeroOrden || 1} - ${o.marca} ${o.modelo}*):\n\n🛠️ *Reporte Final:* ${o.reporteFinal || 'En proceso'}\n💰 *Total a Cobrar:* Q. ${o.costoReparacion || '0.00'}\n📌 *Estado:* ${o.estado}\n\n¡Gracias por su preferencia!`;
+                    let mensajeWspFinal = `Hola *${o.cliente}*, le saludamos de *OSMOTEC, Los Amates*.\nLe compartimos el *reporte final* de su equipo (*#${o.numeroOrden || 1} - ${o.marca} ${o.modelo}*):\n\n🛠️ *Reporte Final:* ${o.reporteFinal || 'En proceso'}\n💰 *Total a Cobrar:* Q. ${o.costoReparacion || '0.00'}\n📌 *Estado:* ${o.estado}\n\n¡Gracias por su preferencia!`;
 
                     tablaFinal.innerHTML += `
                         <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40">
                             <td class="p-3 font-bold text-slate-200">#${o.numeroOrden || 1} - ${escapeHtml(o.marca)} ${escapeHtml(o.modelo)}<br><span class="text-[10px] text-slate-500">${escapeHtml(o.cliente)} • ${escapeHtml(o.fecha || '')}</span></td>
                             <td class="p-3">
-                                <textarea id="rep_${o.id}" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" placeholder="Reporte final o reparación...">${escapeHtml(o.reporteFinal || '')}</textarea>
+                                <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 max-h-20 overflow-y-auto whitespace-pre-line">${escapeHtml(o.reporteFinal || 'Pendiente...')}</div>
                             </td>
                             <td class="p-3">
-                                <div class="flex items-center gap-1 mb-1">
-                                    <span class="font-bold text-slate-400">Q.</span>
-                                    <input type="number" step="0.01" id="costo_${o.id}" value="${escapeHtml(o.costoReparacion || '0.00')}" class="w-24 bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs font-bold text-emerald-400">
-                                </div>
-                                <select id="estado_${o.id}" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-slate-200 font-bold">
-                                    <option value="Pendiente" ${o.estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
-                                    <option value="Reparado" ${o.estado === 'Reparado' ? 'selected' : ''}>Reparado</option>
-                                    <option value="No reparado" ${o.estado === 'No reparado' ? 'selected' : ''}>No reparado</option>
-                                    <option value="Entregado" ${o.estado === 'Entregado' ? 'selected' : ''}>Entregado</option>
-                                </select>
+                                <div class="font-black text-emerald-400 text-sm mb-1">Q. ${escapeHtml(o.costoReparacion || '0.00')}</div>
+                                <span class="inline-block bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-cyan-300 font-bold">${escapeHtml(o.estado || 'Pendiente')}</span>
                             </td>
                             <td class="p-3 text-center space-y-1">
-                                <button type="button" onclick="guardarReporteFinal('${o.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs">💾 Actualizar</button>
+                                <button type="button" onclick="abrirModalReporteFinal('${o.id}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs shadow">📌 Reporte Final</button>
                                 <a href="https://wa.me/502${waClean}?text=${encodeURIComponent(mensajeWspFinal)}" target="_blank" class="block w-full text-center bg-cyan-600 hover:bg-cyan-500 text-slate-950 px-3 py-1.5 rounded-lg font-bold text-xs">📱 Enviar WhatsApp</a>
                                 <button type="button" onclick="eliminarReporteFinal('${o.id}')" class="w-full bg-red-950/50 text-red-400 text-[11px] px-2 py-1 rounded-lg font-bold border border-red-900/50">🗑️ Restablecer</button>
                             </td>
                         </tr>
                     `;
                 });
-            }
-        }
-
-        async function guardarDiagnostico(id) {
-            const diag = document.getElementById(`diag_${id}`).value;
-            try {
-                await db.collection('ordenes_taller').doc(id).update({ diagnosticoInicial: diag });
-                alert('¡Diagnóstico actualizado!');
-            } catch (err) {
-                console.error('Error al guardar diagnóstico:', err);
-                alert('No se pudo guardar el diagnóstico: ' + err.message);
             }
         }
 
@@ -1928,19 +2242,6 @@
                     console.error('Error al restablecer diagnóstico:', err);
                     alert('No se pudo restablecer el diagnóstico: ' + err.message);
                 }
-            }
-        }
-
-        async function guardarReporteFinal(id) {
-            const reporte = document.getElementById(`rep_${id}`).value;
-            const costo = document.getElementById(`costo_${id}`).value;
-            const estado = document.getElementById(`estado_${id}`).value;
-            try {
-                await db.collection('ordenes_taller').doc(id).update({ reporteFinal: reporte, costoReparacion: costo, estado: estado });
-                alert('¡Reporte final actualizado!');
-            } catch (err) {
-                console.error('Error al guardar reporte final:', err);
-                alert('No se pudo actualizar el reporte final: ' + err.message);
             }
         }
 
@@ -1965,6 +2266,13 @@
         });
 
         // ================= TIENDA: INVENTARIO =================
+        function actualizarBadgeAgotadosInventario() {
+            const badge = document.getElementById('badgeAgotadosInventario');
+            if (!badge) return;
+            const cantAgotados = todosLosProductosGlobal.filter(p => Number(p.stock || 0) === 0).length;
+            badge.textContent = cantAgotados;
+        }
+
         const tiendaForm = document.getElementById('tiendaForm');
         tiendaForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -2020,6 +2328,7 @@
                 snapshot.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
                 list.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
                 todosLosProductosGlobal = list;
+                actualizarBadgeAgotadosInventario();
                 renderizarInventario(todosLosProductosGlobal);
                 renderizarCatalogoPOS(todosLosProductosGlobal);
                 poblarSelectsCotizacion();
@@ -3275,23 +3584,27 @@
         }
 
         if (db) {
-            db.collection('gastos_caja').onSnapshot((snapshot) => {
-                const list = [];
-                snapshot.forEach((doc) => {
-                    list.push({ id: doc.id, ...doc.data() });
+            const corteGastos = obtenerFechaCorteISO(DIAS_VENTANA_HISTORIAL);
+            db.collection('gastos_caja')
+                .where('rawDate', '>=', corteGastos)
+                .orderBy('rawDate', 'desc')
+                .limit(LIMITE_DOCS_HISTORIAL)
+                .onSnapshot((snapshot) => {
+                    const list = [];
+                    snapshot.forEach((doc) => {
+                        list.push({ id: doc.id, ...doc.data() });
+                    });
+                    todosLosGastosGlobal = list;
+                    poblarFiltrosFechaGastos();
+                    renderizarTablaGastos(todosLosGastosGlobal);
+                    actualizarResumenCajaDiaria();
+                    aplicarFiltroReportes();
+                    actualizarContadoresRespaldoModal();
+                    poblarSelectAniosDepuracion();
+                    evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
+                }, (err) => {
+                    console.error('Error listener gastos_caja:', err);
                 });
-                list.sort((a, b) => String(b.rawDate || '').localeCompare(String(a.rawDate || '')));
-                todosLosGastosGlobal = list;
-                poblarFiltrosFechaGastos();
-                renderizarTablaGastos(todosLosGastosGlobal);
-                actualizarResumenCajaDiaria();
-                aplicarFiltroReportes();
-                actualizarContadoresRespaldoModal();
-                poblarSelectAniosDepuracion();
-                evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
-            }, (err) => {
-                console.error('Error listener gastos_caja:', err);
-            });
         }
 
         function renderizarTablaGastos(gastos = todosLosGastosGlobal) {
@@ -3475,21 +3788,25 @@
 
         // ================= TIENDA: REPORTES & ANULACIÓN CON DEVOLUCIÓN DE STOCK =================
         if (db) {
-            db.collection('ventas_tienda').onSnapshot((snapshot) => {
-                const list = [];
-                snapshot.forEach((doc) => {
-                    list.push({ id: doc.id, ...doc.data() });
+            const corteVentas = obtenerFechaCorteISO(DIAS_VENTANA_HISTORIAL);
+            db.collection('ventas_tienda')
+                .where('rawDate', '>=', corteVentas)
+                .orderBy('rawDate', 'desc')
+                .limit(LIMITE_DOCS_HISTORIAL)
+                .onSnapshot((snapshot) => {
+                    const list = [];
+                    snapshot.forEach((doc) => {
+                        list.push({ id: doc.id, ...doc.data() });
+                    });
+                    todasLasVentasGlobal = list;
+                    actualizarResumenCajaDiaria();
+                    aplicarFiltroReportes();
+                    actualizarContadoresRespaldoModal();
+                    poblarSelectAniosDepuracion();
+                    evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
+                }, (err) => {
+                    console.error('Error listener ventas_tienda:', err);
                 });
-                list.sort((a, b) => String(b.rawDate || '').localeCompare(String(a.rawDate || '')));
-                todasLasVentasGlobal = list;
-                actualizarResumenCajaDiaria();
-                aplicarFiltroReportes();
-                actualizarContadoresRespaldoModal();
-                poblarSelectAniosDepuracion();
-                evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
-            }, (err) => {
-                console.error('Error listener ventas_tienda:', err);
-            });
         }
 
         async function anularVentaYDevolverStock(ventaId) {
@@ -3532,6 +3849,10 @@
                     transaction.delete(ventaRef);
                 });
 
+                todasLasVentasGlobal = todasLasVentasGlobal.filter(v => v.id !== ventaId);
+                actualizarResumenCajaDiaria();
+                aplicarFiltroReportes();
+                actualizarContadoresRespaldoModal();
                 alert('¡Venta anulada y stock devuelto al inventario con éxito!');
             } catch (error) {
                 console.error('Error al anular venta:', error);
@@ -3617,7 +3938,7 @@
                 }
             });
 
-            let utilidadReal = totalGanancias - totalGastos;
+            const utilidadReal = totalGanancias - totalGastos;
 
             document.getElementById('reporteTotalIngresos').textContent = `Q. ${totalIngresos.toFixed(2)}`;
             document.getElementById('reporteTotalGanancia').textContent = `Q. ${totalGanancias.toFixed(2)}`;
@@ -3625,280 +3946,292 @@
             document.getElementById('reporteUtilidadReal').textContent = `Q. ${utilidadReal.toFixed(2)}`;
             document.getElementById('reporteTotalVentas').textContent = ventasFiltradas.length;
 
-            const txt = (document.getElementById('buscarReporteVentas')?.value || '').trim().toLowerCase();
-            if (txt) {
-                const porTexto = ventasFiltradas.filter(v =>
-                    (Array.isArray(v.productos) && v.productos.some(p => (p.nombre || '').toLowerCase().includes(txt))) ||
-                    (v.clienteNombre || '').toLowerCase().includes(txt)
-                );
-                renderizarReporteVentas(porTexto);
-            } else {
-                renderizarReporteVentas(ventasFiltradas);
-            }
+            renderizarTablaReportes(ventasFiltradas);
         }
 
-        function renderizarReporteVentas(ventas) {
+        function renderizarTablaReportes(ventasList) {
             const tabla = document.getElementById('tablaReporteVentas');
+            if (!tabla) return;
+            const txt = (document.getElementById('buscarReporteVentas')?.value || '').toLowerCase();
             tabla.innerHTML = '';
-            if (ventas.length === 0) {
+
+            if (ventasList.length === 0) {
                 tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin ventas en este período.</td></tr>`;
                 return;
             }
 
-            ventas.forEach(v => {
-                const prods = Array.isArray(v.productos) ? v.productos : [];
-                let detalleStr = prods.map(p => {
-                    let gananciaItem = ((Number(p.precio) || 0) - (Number(p.costo) || 0)) * (Number(p.cantidad) || 0);
-                    return `<b>${p.cantidad}x</b> ${escapeHtml(p.nombre)} <span class="text-slate-500">(Ganancia: Q.${gananciaItem.toFixed(2)})</span>`;
-                }).join('<br>');
+            ventasList.forEach(v => {
+                let prodStr = Array.isArray(v.productos)
+                    ? v.productos.map(p => `${p.cantidad}x ${p.nombre}`).join(', ')
+                    : 'Producto';
+                const cliTexto = `${v.clienteNombre || 'Consumidor Final'}${v.clienteNit && v.clienteNit !== 'CF' ? ` • NIT: ${v.clienteNit}` : ''}`;
 
-                let gananciaVenta = v.gananciaTotal !== undefined
-                    ? (Number(v.gananciaTotal) || 0)
-                    : prods.reduce((acc, p) => acc + (((Number(p.precio) || 0) - (Number(p.costo) || 0)) * (Number(p.cantidad) || 0)), 0);
-                const cliTexto = v.clienteNombre ? `<div class="text-cyan-400 font-bold mt-0.5">👤 ${escapeHtml(v.clienteNombre)} (${escapeHtml(v.clienteNit || 'CF')})</div>` : '';
+                if (
+                    prodStr.toLowerCase().includes(txt) ||
+                    (v.fecha || '').toLowerCase().includes(txt) ||
+                    cliTexto.toLowerCase().includes(txt)
+                ) {
+                    let gananciaVenta = v.gananciaTotal || 0;
+                    if (!v.gananciaTotal && Array.isArray(v.productos)) {
+                        v.productos.forEach(p => {
+                            let costoItem = Number(p.costo) || 0;
+                            gananciaVenta += ((Number(p.precio) || 0) - costoItem) * (Number(p.cantidad) || 0);
+                        });
+                    }
 
-                tabla.innerHTML += `
-                    <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40 text-xs">
-                        <td class="p-3 text-slate-400">${escapeHtml(v.fecha)}${cliTexto}</td>
-                        <td class="p-3 font-medium text-slate-200 leading-relaxed">${detalleStr}</td>
-                        <td class="p-3 font-bold text-emerald-400">Q. ${(Number(v.total) || 0).toFixed(2)}</td>
-                        <td class="p-3 font-bold text-cyan-400">Q. ${gananciaVenta.toFixed(2)}</td>
-                        <td class="p-3 text-center">
-                            <button type="button" onclick="anularVentaYDevolverStock('${v.id}')" class="text-amber-300 text-xs px-2.5 py-1 bg-amber-950/60 hover:bg-amber-900/60 rounded-lg font-bold border border-amber-700/60 transition">↩️ Anular y Devolver</button>
-                        </td>
-                    </tr>
-                `;
+                    tabla.innerHTML += `
+                        <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40">
+                            <td class="p-3 text-slate-300">
+                                <div>${escapeHtml(v.fecha)}</div>
+                                <div class="text-[11px] font-bold text-cyan-400">👤 ${escapeHtml(cliTexto)}</div>
+                            </td>
+                            <td class="p-3 font-bold text-slate-200">${escapeHtml(prodStr)}</td>
+                            <td class="p-3 font-bold text-emerald-400">Q. ${(Number(v.total) || 0).toFixed(2)}</td>
+                            <td class="p-3 font-bold text-cyan-400">Q. ${gananciaVenta.toFixed(2)}</td>
+                            <td class="p-3 text-center">
+                                <button type="button" onclick="anularVentaYDevolverStock('${v.id}')" class="bg-red-950/60 text-red-400 hover:bg-red-900/60 text-xs px-2 py-1 rounded-lg font-bold border border-red-900/50">Anular</button>
+                            </td>
+                        </tr>
+                    `;
+                }
             });
         }
 
-        const buscarTiendaInput = document.getElementById('buscarTienda');
-        buscarTiendaInput.addEventListener('input', (e) => {
-            const txt = e.target.value.toLowerCase();
-            renderizarInventario(todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt)));
-        });
-        buscarTiendaInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                e.target.value = '';
-                renderizarInventario(todosLosProductosGlobal);
-            }
-        });
+        document.getElementById('buscarReporteVentas').addEventListener('input', () => aplicarFiltroReportes());
 
-        const buscarVentaInputEl = document.getElementById('buscarVentaInput');
-        buscarVentaInputEl.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const txt = e.target.value.trim().toLowerCase();
-                if (!txt) {
-                    limpiarBusquedaVenta();
-                    return;
-                }
-                const coincidencias = todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt));
-                const exacta = coincidencias.find(p => (p.nombre || '').toLowerCase() === txt);
-                const objetivo = exacta || coincidencias[0];
-
-                if (objetivo) {
-                    agregarAlCarritoDesdePOS(objetivo.id);
-                } else {
-                    limpiarBusquedaVenta();
-                }
-            }
-        });
-
-        document.getElementById('buscarReporteVentas').addEventListener('input', () => {
-            aplicarFiltroReportes();
-        });
-
-        // ================= FICHA / TICKET VISUAL DE TALLER =================
-        function descargarTicketPDF(cliente, whatsapp, tipo, marca, modelo, falla, accesorios, fecha, numeroOrden) {
-            const htmlTicket = `
-                <!DOCTYPE html>
-                <html lang="es">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Orden #${escapeHtml(numeroOrden)} - ${escapeHtml(cliente)}</title>
-                    <style>
-                        body { font-family: monospace; margin: 0; padding: 20px; background: #ffffff; color: #1e293b; }
-                        .ticket { width: 100%; max-width: 320px; margin: 0 auto; padding: 20px; border: 2px solid #0284c7; border-radius: 12px; box-sizing: border-box; }
-                        .header { text-align: center; border-bottom: 2px dashed #0284c7; padding-bottom: 12px; margin-bottom: 15px; }
-                        .header h1 { margin: 0; color: #0369a1; font-size: 18px; font-weight: 900; }
-                        .header p { margin: 3px 0; font-size: 10px; color: #64748b; }
-                        .content { font-size: 12px; line-height: 1.6; }
-                        .content p { margin: 6px 0; }
-                        .footer { text-align: center; margin-top: 20px; border-top: 1px dashed #cbd5e1; padding-top: 10px; font-size: 10px; color: #64748b; }
-                        @media print { body { padding: 0; } .no-print { display: none; } }
-                    </style>
-                </head>
-                <body>
-                    <div class="ticket">
-                        <div class="header">
-                            <h1>OSMOTEC</h1>
-                            <p style="font-size: 13px; font-weight: bold; color: #0369a1; margin-top: 5px;">ORDEN DE TALLER #${escapeHtml(numeroOrden)}</p>
-                            <p>Los Amates, Izabal • WhatsApp: 4501 1153</p>
-                        </div>
-                        <div class="content">
-                            <p><b>Fecha:</b> ${escapeHtml(fecha)}</p>
-                            <p><b>Cliente:</b> ${escapeHtml(cliente)}</p>
-                            <p><b>WhatsApp:</b> ${escapeHtml(whatsapp)}</p>
-                            <p><b>Equipo:</b> ${escapeHtml(tipo)} - ${escapeHtml(marca)} ${escapeHtml(modelo)}</p>
-                            <p><b>Falla/Reporte:</b> ${escapeHtml(falla)}</p>
-                            <p><b>Accesorios:</b> ${escapeHtml(accesorios)}</p>
-                        </div>
-                        <div class="footer">"Propiedad de OSMOTEC, Los Amates" 2026</div>
-                    </div>
-                    <div class="no-print" style="text-align: center; margin-top: 20px;">
-                        <button type="button" onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 10px 20px; font-weight: bold; border-radius: 8px; cursor: pointer; font-family: monospace;">🖨️ Imprimir / Guardar</button>
-                    </div>
-                    <script>window.onload = function() { setTimeout(() => { window.print(); }, 300); };<\/script>
-                </body>
-                </html>
-            `;
-
-            abrirVentanaImpresion(htmlTicket, {
-                width: 400,
-                height: 600,
-                tituloFallback: `Orden #${numeroOrden}`
-            });
-        }
-
+        // ================= GARANTÍAS & QR (4 × 4 CM) =================
         function poblarSelectGarantia() {
-            const sel = document.getElementById('selectEquipoGarantia');
-            const prevVal = sel.value;
-            sel.innerHTML = '<option value="">-- Seleccione --</option>';
+            const select = document.getElementById('selectEquipoGarantia');
+            select.innerHTML = '<option value="">-- Seleccione --</option>';
             todasLasOrdenesGlobal.forEach(o => {
-                sel.innerHTML += `<option value="${o.id}">#${o.numeroOrden || 1} - ${escapeHtml(o.marca)} ${escapeHtml(o.modelo)} (${escapeHtml(o.cliente)})</option>`;
+                select.innerHTML += `<option value="${o.id}">#${o.numeroOrden || 1} - ${escapeHtml(o.marca)} ${escapeHtml(o.modelo)} (${escapeHtml(o.cliente)})</option>`;
             });
-            if (prevVal) sel.value = prevVal;
+            document.getElementById('infoTrabajoGarantia').value = '';
+            eqSeleccionadoGarantia = null;
         }
 
         function cargarDatosGarantia() {
             const id = document.getElementById('selectEquipoGarantia').value;
-            const t = document.getElementById('infoTrabajoGarantia');
             eqSeleccionadoGarantia = todasLasOrdenesGlobal.find(o => o.id === id) || null;
-            t.value = eqSeleccionadoGarantia ? `Orden: #${eqSeleccionadoGarantia.numeroOrden || 1}\nCliente: ${eqSeleccionadoGarantia.cliente}\nEquipo: ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo}\nReporte: ${eqSeleccionadoGarantia.reporteFinal}` : '';
+            if (eqSeleccionadoGarantia) {
+                document.getElementById('infoTrabajoGarantia').value = `Cliente: ${eqSeleccionadoGarantia.cliente}\nEquipo: ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo}\nTrabajo: ${eqSeleccionadoGarantia.reporteFinal}`;
+            } else {
+                document.getElementById('infoTrabajoGarantia').value = '';
+            }
         }
 
         function generarQR() {
-            const id = document.getElementById('selectEquipoGarantia').value;
-            eqSeleccionadoGarantia = todasLasOrdenesGlobal.find(o => o.id === id) || null;
-            
-            if (!eqSeleccionadoGarantia) { 
-                alert('Por favor seleccione un equipo primero'); 
-                return; 
-            }
-            
-            const diasGarantia = document.getElementById('diasGarantia').value || '15';
-            const textoDias = `${diasGarantia} días`;
-            const contenedorQR = document.getElementById('qrcode');
-            contenedorQR.innerHTML = '';
-            
-            document.getElementById('qrInfoTexto').innerHTML = `<b>${escapeHtml(textoDias)}</b> • ${escapeHtml(eqSeleccionadoGarantia.marca)} ${escapeHtml(eqSeleccionadoGarantia.modelo)}<br>${escapeHtml(eqSeleccionadoGarantia.cliente)}`;
-            
-            const contenidoQR = URL_FACEBOOK_OSMOTEC;
+            if (!eqSeleccionadoGarantia) { alert('Seleccione un equipo'); return; }
+            let dias = parseInt(document.getElementById('diasGarantia').value, 10);
+            if (isNaN(dias) || dias < 1 || dias > 15) { alert('Días de garantía debe ser entre 1 y 15'); return; }
 
-            try {
-                new QRCode(contenedorQR, { 
-                    text: contenidoQR, 
-                    width: 92, 
-                    height: 92,
-                    colorDark: "#000000",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            } catch (e) {
-                console.error("Error detallado QR:", e);
-                alert('Error al generar el código QR.');
-            }
+            let hoy = new Date();
+            let vencimiento = new Date();
+            vencimiento.setDate(hoy.getDate() + dias);
+            let fechaVencStr = vencimiento.toLocaleDateString();
+
+            const contenidoQr = URL_FACEBOOK_OSMOTEC;
+
+            document.getElementById('qrcode').innerHTML = '';
+            new QRCode(document.getElementById('qrcode'), {
+                text: contenidoQr,
+                width: 82,
+                height: 82,
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            document.getElementById('qrSiguenosBadge').textContent = "¡SÍGUENOS!";
+            document.getElementById('qrInfoTexto').textContent = `#${eqSeleccionadoGarantia.numeroOrden || 1} | ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo} | Vence: ${fechaVencStr}`;
         }
 
         function imprimirEtiquetaQRModal() {
-            if (!eqSeleccionadoGarantia) { 
-                alert('Por favor seleccione y genere primero un equipo en garantía'); 
-                return; 
+            const qrContainer = document.getElementById('qrcode');
+            const canvas = qrContainer.querySelector('canvas');
+            const imgEl = qrContainer.querySelector('img');
+            let qrDataUrl = '';
+
+            if (canvas) {
+                qrDataUrl = canvas.toDataURL('image/png');
+            } else if (imgEl && imgEl.src) {
+                qrDataUrl = imgEl.src;
+            } else {
+                alert('Primero genere la etiqueta QR.');
+                return;
             }
 
-            const diasGarantia = document.getElementById('diasGarantia').value || '15';
-            const clienteSeguro = eqSeleccionadoGarantia.cliente;
-            const equipoSeguro = `${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo}`.trim();
-            const contenidoQR = URL_FACEBOOK_OSMOTEC;
+            const infoTexto = document.getElementById('qrInfoTexto').textContent || '';
 
-            const htmlQR = `
+            const htmlEtiqueta = `
                 <!DOCTYPE html>
                 <html lang="es">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Etiqueta QR - Garantía</title>
+                    <title>Etiqueta Garantía OSMOTEC (4x4 cm)</title>
                     <style>
-                        @page { size: auto; margin: 0mm; }
-                        body { font-family: monospace; background: #ffffff !important; color: #000000 !important; margin: 0; padding: 0; }
-                        .etiqueta {
-                            width: 4cm; height: 4cm; border: 1px dashed #000000; background: #ffffff;
-                            display: flex; flex-direction: column; align-items: center; justify-content: space-between; 
-                            padding: 3px 4px; box-sizing: border-box; text-align: center; position: absolute; top: 0; left: 0;
+                        @page {
+                            size: letter;
+                            margin: 0;
                         }
-                        .header-etiqueta { font-size: 6.5px; font-weight: 900; line-height: 1.05; }
-                        .qr-box { width: 2.6cm; height: 2.6cm; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-                        .qr-box img, .qr-box canvas { width: 2.6cm !important; height: 2.6cm !important; }
-                        .siguenos-etiqueta { font-size: 6px; font-weight: 900; letter-spacing: 0.4px; line-height: 1; }
-                        .info-texto { font-size: 5.5px; line-height: 1.1; font-weight: bold; width: 100%; overflow: hidden; }
-                        .linea-dato { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
-                        .no-print { margin-top: 170px; text-align: center; }
-                        @media print { .no-print { display: none; } body { padding: 0; margin: 0; } }
+                        * {
+                            box-sizing: border-box;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+                        html, body {
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                            height: 100%;
+                            background: #ffffff;
+                            font-family: Arial, sans-serif;
+                        }
+                        .etiqueta-4x4 {
+                            position: fixed;
+                            top: 0;
+                            left: 0;
+                            width: 4cm;
+                            height: 4cm;
+                            padding: 2mm;
+                            border: 0.3mm dashed #64748b;
+                            background: #ffffff;
+                            color: #0f172a;
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            justify-content: space-between;
+                            text-align: center;
+                            overflow: hidden;
+                        }
+                        .titulo-qr {
+                            font-size: 6.5pt;
+                            font-weight: 900;
+                            color: #0369a1;
+                            line-height: 1.05;
+                            letter-spacing: 0.2px;
+                        }
+                        .caja-qr {
+                            width: 2.3cm;
+                            height: 2.3cm;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                        }
+                        .caja-qr img {
+                            width: 2.2cm;
+                            height: 2.2cm;
+                            display: block;
+                        }
+                        .siguenos-qr {
+                            font-size: 6.2pt;
+                            font-weight: 900;
+                            color: #0284c7;
+                            letter-spacing: 0.4px;
+                            line-height: 1.05;
+                        }
+                        .pie-qr {
+                            font-size: 5.2pt;
+                            font-weight: 700;
+                            color: #334155;
+                            line-height: 1.05;
+                            width: 100%;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        }
+                        @media print {
+                            .etiqueta-4x4 {
+                                border: none;
+                            }
+                        }
                     </style>
-                    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
                 </head>
                 <body>
-                    <div class="etiqueta">
-                        <div class="header-etiqueta">OSMOTEC • GARANTÍA ${escapeHtml(diasGarantia)} DÍAS</div>
-                        <div id="qrImpresionModal" class="qr-box"></div>
-                        <div class="siguenos-etiqueta">¡SÍGUENOS!</div>
-                        <div class="info-texto">
-                            <div class="linea-dato">${escapeHtml(equipoSeguro)}</div>
-                            <div class="linea-dato">${escapeHtml(clienteSeguro)}</div>
+                    <div class="etiqueta-4x4">
+                        <div class="titulo-qr">OSMOTEC • GARANTÍA</div>
+                        <div class="caja-qr">
+                            <img src="${qrDataUrl}" alt="QR Garantía">
                         </div>
-                    </div>
-                    <div class="no-print">
-                        <button type="button" onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 10px 20px; font-weight: bold; border-radius: 8px; cursor: pointer; font-family: monospace;">🖨️ Imprimir Etiqueta</button>
+                        <div class="siguenos-qr">¡SÍGUENOS!</div>
+                        <div class="pie-qr">${escapeHtml(infoTexto)}</div>
                     </div>
                     <script>
-                        window.onload = function() {
-                            new QRCode(document.getElementById("qrImpresionModal"), { 
-                                text: ${JSON.stringify(contenidoQR)}, 
-                                width: 98, 
-                                height: 98,
-                                colorDark: "#000000",
-                                colorLight: "#ffffff",
-                                correctLevel: QRCode.CorrectLevel.M
-                            });
-                            setTimeout(() => { window.print(); }, 400);
-                        };
+                        window.addEventListener('load', function() {
+                            setTimeout(function() { window.print(); }, 200);
+                        });
                     <\/script>
                 </body>
                 </html>
             `;
 
-            const win = abrirVentanaImpresion(htmlQR, {
-                width: 400,
-                height: 500,
+            abrirVentanaImpresion(htmlEtiqueta, {
+                width: 450,
+                height: 450,
                 tituloFallback: 'Etiqueta QR Garantía OSMOTEC'
             });
+        }
 
-            if (!win) {
-                const iframe = document.getElementById('frameImpresionFallback');
-                const doc = iframe && iframe.contentWindow && iframe.contentWindow.document;
-                const cont = doc && doc.getElementById('qrImpresionModal');
-                if (cont && typeof QRCode !== 'undefined') {
-                    cont.innerHTML = '';
-                    new QRCode(cont, {
-                        text: contenidoQR,
-                        width: 98,
-                        height: 98,
-                        colorDark: '#000000',
-                        colorLight: '#ffffff',
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-                }
-            }
+        // ================= FICHA DE INGRESO PDF =================
+        function descargarTicketPDF(cliente, whatsapp, tipoEquipo, marca, modelo, errorReportado, accesorios, fecha, numOrden) {
+            const srcOsmo = osmoImagenDataUrl || URL_LOGO_OSMO;
+            const htmlFicha = `
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Ficha OSMOTEC #${escapeHtml(numOrden)}</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        body { font-family: Arial, sans-serif; padding: 30px; color: #1e293b; }
+                        .ficha-box { border: 2px solid #2563eb; border-radius: 12px; padding: 24px; max-width: 750px; margin: 0 auto; position: relative; }
+                        .header { display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; }
+                        .header-izq { display: flex; align-items: center; gap: 14px; }
+                        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; font-size: 13px; }
+                        .caja-detalle { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+                        .firma-area { margin-top: 50px; text-align: center; }
+                        .linea-firma { border-top: 1px solid #1e293b; width: 250px; margin: 0 auto; padding-top: 5px; font-size: 12px; font-weight: bold; }
+                        .no-print { text-align: center; margin-top: 20px; }
+                        @media print { .no-print { display: none; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="ficha-box">
+                        <div class="header">
+                            <div class="header-izq">
+                                <img src="${srcOsmo}" alt="Osmo" style="width: 4cm; height: 4.5cm; border-radius: 14px; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0;">
+                                <div>
+                                    <h1 style="margin:0; color:#1d4ed8; font-size:22px; font-weight:900;">OSMOTEC, Los Amates</h1>
+                                    <p style="margin:3px 0; font-size:11px; color:#475569;">Segundo nivel del mercado frente al gimnasio municipal, Los Amates, Izabal</p>
+                                    <p style="margin:3px 0; font-size:11px; color:#64748b;">Servicio Técnico Profesional • WhatsApp: 35650881 / 45011153</p>
+                                </div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="background:#2563eb; color:white; padding:6px 12px; border-radius:6px; font-weight:bold; font-size:14px;">ORDEN #${escapeHtml(numOrden)}</div>
+                                <p style="margin:5px 0 0; font-size:11px; color:#64748b;">Ingreso: ${escapeHtml(fecha)}</p>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="caja-detalle"><b>Cliente:</b> ${escapeHtml(cliente)}<br><b>WhatsApp:</b> ${escapeHtml(whatsapp)}</div>
+                            <div class="caja-detalle"><b>Tipo:</b> ${escapeHtml(tipoEquipo)}<br><b>Equipo:</b> ${escapeHtml(marca)} ${escapeHtml(modelo)}</div>
+                        </div>
+                        <div class="caja-detalle" style="margin-bottom:20px; font-size:13px;"><b>Falla / Error reportado:</b><br><span style="color:#dc2626; font-weight:bold;">${escapeHtml(errorReportado)}</span></div>
+                        <div class="caja-detalle" style="margin-bottom:20px; font-size:13px;"><b>Accesorios dejados:</b> ${escapeHtml(accesorios)}</div>
+                        <div class="firma-area"><div class="linea-firma">Firma de Conformidad del Cliente</div></div>
+                    </div>
+                    <div class="no-print"><button type="button" onclick="window.print()" style="background:#2563eb; color:white; border:none; padding:12px 24px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">🖨️ Imprimir Ficha</button></div>
+                    <script>
+                        window.addEventListener('load', function() {
+                            setTimeout(function() { window.print(); }, 200);
+                        });
+                    <\/script>
+                </body>
+                </html>
+            `;
+
+            abrirVentanaImpresion(htmlFicha, {
+                width: 820,
+                height: 680,
+                tituloFallback: `Ficha OSMOTEC #${numOrden}`
+            });
         }
     </script>
 </body>
