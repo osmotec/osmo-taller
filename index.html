@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OSMOTEC - Sistema Consola Profesional</title>
+    <meta name="theme-color" content="#020617">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="OSMOTEC">
+    <link rel="apple-touch-icon" href="osmo.jpg">
+    <link rel="manifest" href="manifest.json">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Firebase SDKs -->
@@ -560,11 +567,11 @@
                 <section class="bg-slate-900/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl border border-slate-800 space-y-4">
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">🔍</span>
-                        <input type="text" id="buscarVentaInput" oninput="filtrarCatalogoVenta()" placeholder="Buscar producto para agregar..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-3 py-2.5 text-sm text-slate-200 font-mono focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="buscarVentaInput" oninput="filtrarCatalogoVenta()" placeholder="Buscar producto o servicio para agregar..." class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-3 py-2.5 text-sm text-slate-200 font-mono focus:outline-none focus:border-emerald-500">
                     </div>
 
                     <div class="bg-slate-950 text-emerald-400 text-xs font-mono font-bold rounded-xl p-3 flex justify-between items-center border border-slate-800">
-                        <span>PRODUCTO / DISPONIBILIDAD</span>
+                        <span>MÁS USADOS / BUSCADOS • DISPONIBILIDAD</span>
                         <span>PRECIO</span>
                     </div>
 
@@ -1133,6 +1140,72 @@
         let proximoCorrelativoCotizacion = 1;
         let ordenDiagnosticoActivaId = null;
         let ordenReporteActivaId = null;
+
+        const STORAGE_BUSQUEDAS_POS = "osmotec_busquedas_pos_v1";
+        let conteoBusquedasPOS = {};
+
+        function cargarBusquedasPOS() {
+            try {
+                const raw = localStorage.getItem(STORAGE_BUSQUEDAS_POS);
+                conteoBusquedasPOS = raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                conteoBusquedasPOS = {};
+            }
+        }
+
+        function registrarBusquedaPOS(idProducto) {
+            const inputVenta = document.getElementById('buscarVentaInput');
+            const termino = (inputVenta?.value || '').trim().toLowerCase();
+            if (!termino || termino.length < 2 || !idProducto) return;
+
+            const clave = `${idProducto}::${termino}`;
+            conteoBusquedasPOS[clave] = (Number(conteoBusquedasPOS[clave]) || 0) + 1;
+            try {
+                localStorage.setItem(STORAGE_BUSQUEDAS_POS, JSON.stringify(conteoBusquedasPOS));
+            } catch (e) {
+                console.warn('No se pudo guardar historial de búsquedas POS:', e);
+            }
+        }
+
+        function obtenerMetricasPopularidadProducto(prod) {
+            let unidadesVendidas = 0;
+            const nombreNorm = String(prod.nombre || '').trim().toLowerCase();
+
+            todasLasVentasGlobal.forEach(venta => {
+                if (!Array.isArray(venta.productos)) return;
+                venta.productos.forEach(item => {
+                    const mismoId = item.id && prod.id && String(item.id) === String(prod.id);
+                    const mismoNombre = !item.id && nombreNorm && String(item.nombre || '').trim().toLowerCase() === nombreNorm;
+                    if (mismoId || mismoNombre) {
+                        unidadesVendidas += Number(item.cantidad) || 0;
+                    }
+                });
+            });
+
+            let busquedasTotales = 0;
+            const prefijo = `${prod.id}::`;
+            Object.keys(conteoBusquedasPOS).forEach(clave => {
+                if (clave.startsWith(prefijo)) {
+                    busquedasTotales += Number(conteoBusquedasPOS[clave]) || 0;
+                }
+            });
+
+            const puntaje = (unidadesVendidas * 3) + (busquedasTotales * 1);
+            return { unidadesVendidas, busquedasTotales, puntaje };
+        }
+
+        function ordenarProductosPorPopularidad(productos) {
+            return [...productos].sort((a, b) => {
+                const metA = obtenerMetricasPopularidadProducto(a);
+                const metB = obtenerMetricasPopularidadProducto(b);
+                if (metB.puntaje !== metA.puntaje) return metB.puntaje - metA.puntaje;
+                if (metB.unidadesVendidas !== metA.unidadesVendidas) return metB.unidadesVendidas - metA.unidadesVendidas;
+                if (metB.busquedasTotales !== metA.busquedasTotales) return metB.busquedasTotales - metA.busquedasTotales;
+                return String(a.nombre || '').localeCompare(String(b.nombre || ''));
+            });
+        }
+
+        cargarBusquedasPOS();
 
         function obtenerFechaCorteISO(diasAtras = DIAS_VENTANA_HISTORIAL) {
             const d = new Date();
@@ -2330,7 +2403,7 @@
                 todosLosProductosGlobal = list;
                 actualizarBadgeAgotadosInventario();
                 renderizarInventario(todosLosProductosGlobal);
-                renderizarCatalogoPOS(todosLosProductosGlobal);
+                filtrarCatalogoVenta();
                 poblarSelectsCotizacion();
                 actualizarContadoresRespaldoModal();
             }, (err) => {
@@ -2443,16 +2516,31 @@
             const catalogo = document.getElementById('listaProductosPOS');
             catalogo.innerHTML = '';
             if (productos.length === 0) {
-                catalogo.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Sin productos en catálogo.</div>`;
+                catalogo.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Sin productos o servicios en catálogo.</div>`;
                 return;
             }
 
-            productos.forEach(p => {
+            const ordenados = ordenarProductosPorPopularidad(productos);
+
+            ordenados.forEach((p, idx) => {
+                const { unidadesVendidas, busquedasTotales, puntaje } = obtenerMetricasPopularidadProducto(p);
+                let badgePopularidad = '';
+                if (puntaje > 0 && idx < 3) {
+                    badgePopularidad = `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[10px] font-bold">🔥 Top ${idx + 1}</span>`;
+                }
+
+                const detalleUso = (unidadesVendidas > 0 || busquedasTotales > 0)
+                    ? ` • <span class="text-cyan-400">${unidadesVendidas} vendidos</span> • <span class="text-amber-300">${busquedasTotales} busq.</span>`
+                    : '';
+
                 catalogo.innerHTML += `
                     <div onclick="agregarAlCarritoDesdePOS('${p.id}')" class="p-3 bg-slate-950 border border-slate-800/80 rounded-xl hover:border-emerald-500/50 cursor-pointer transition flex justify-between items-center shadow">
                         <div>
-                            <div class="font-bold text-xs text-slate-200">${escapeHtml(p.nombre)}</div>
-                            <div class="text-[10px] text-slate-500">Stock: ${p.stock} u.</div>
+                            <div class="font-bold text-xs text-slate-200 flex items-center flex-wrap gap-1">
+                                <span>${escapeHtml(p.nombre)}</span>
+                                ${badgePopularidad}
+                            </div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">Stock: ${p.stock} u.${detalleUso}</div>
                         </div>
                         <div class="text-right">
                             <div class="font-extrabold text-sm text-emerald-400">Q${Number(p.precio || 0).toFixed(2)}</div>
@@ -2463,7 +2551,7 @@
         }
 
         function filtrarCatalogoVenta() {
-            const txt = document.getElementById('buscarVentaInput').value.toLowerCase();
+            const txt = (document.getElementById('buscarVentaInput')?.value || '').toLowerCase();
             const filtrados = todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt));
             renderizarCatalogoPOS(filtrados);
         }
@@ -2481,6 +2569,9 @@
                 alert('Producto agotado');
                 return;
             }
+
+            registrarBusquedaPOS(id);
+
             const existe = carritoVenta.find(item => item.id === id);
             if (existe) {
                 if (existe.cantidad < prod.stock) {
@@ -2628,7 +2719,7 @@
                 document.getElementById('efectivoRecibido').value = '';
                 limpiarClienteVenta();
                 actualizarCarritoUI();
-                renderizarCatalogoPOS(todosLosProductosGlobal);
+                filtrarCatalogoVenta();
             } catch (err) {
                 console.error('Error al procesar venta:', err);
                 alert('No se pudo procesar la venta: ' + err.message);
@@ -3799,222 +3890,257 @@
                         list.push({ id: doc.id, ...doc.data() });
                     });
                     todasLasVentasGlobal = list;
-                    actualizarResumenCajaDiaria();
                     aplicarFiltroReportes();
+                    actualizarResumenCajaDiaria();
                     actualizarContadoresRespaldoModal();
                     poblarSelectAniosDepuracion();
                     evaluarAlertaMitadGanancia(parseFloat(document.getElementById('montoGasto')?.value) || 0);
+                    if (!document.getElementById('vistaTiendaVentas').classList.contains('hidden')) {
+                        filtrarCatalogoVenta();
+                    }
                 }, (err) => {
                     console.error('Error listener ventas_tienda:', err);
                 });
         }
 
-        async function anularVentaYDevolverStock(ventaId) {
-            if (!confirm('¿Desea anular esta venta y devolver los productos al inventario?')) {
-                return;
+        function manejarCambioPeriodoReporte() {
+            const periodo = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
+            const inputFecha = document.getElementById('fechaEspecificaReporte');
+            if (inputFecha && periodo === 'dia') {
+                inputFecha.value = obtenerFechaHoyISO();
             }
-
-            const ventaRef = db.collection('ventas_tienda').doc(ventaId);
-
-            try {
-                await db.runTransaction(async (transaction) => {
-                    const ventaDoc = await transaction.get(ventaRef);
-                    if (!ventaDoc.exists) {
-                        throw new Error('La venta ya no existe.');
-                    }
-
-                    const ventaData = ventaDoc.data();
-                    const productosVendidos = Array.isArray(ventaData.productos) ? ventaData.productos : [];
-
-                    const refsYDocs = [];
-                    for (const item of productosVendidos) {
-                        if (!item || !item.id) continue;
-                        const cantDevuelta = Number(item.cantidad) || 0;
-                        if (cantDevuelta <= 0) continue;
-
-                        const prodRef = db.collection('productos_tienda').doc(item.id);
-                        const prodDoc = await transaction.get(prodRef);
-                        refsYDocs.push({ prodRef, prodDoc, cantDevuelta });
-                    }
-
-                    for (const entry of refsYDocs) {
-                        if (entry.prodDoc.exists) {
-                            const stockActual = Number(entry.prodDoc.data().stock) || 0;
-                            transaction.update(entry.prodRef, {
-                                stock: stockActual + entry.cantDevuelta
-                            });
-                        }
-                    }
-
-                    transaction.delete(ventaRef);
-                });
-
-                todasLasVentasGlobal = todasLasVentasGlobal.filter(v => v.id !== ventaId);
-                actualizarResumenCajaDiaria();
-                aplicarFiltroReportes();
-                actualizarContadoresRespaldoModal();
-                alert('¡Venta anulada y stock devuelto al inventario con éxito!');
-            } catch (error) {
-                console.error('Error al anular venta:', error);
-                alert('No se pudo anular la venta: ' + error.message);
-            }
-        }
-
-        function enviarWhatsAppAgotadosReportes() {
-            let productosAgotados = todosLosProductosGlobal.filter(p => p.stock === 0);
-            if (productosAgotados.length === 0) {
-                alert('¡Excelente! No hay productos agotados.');
-                return;
-            }
-
-            let mensaje = `🚨 *REPORTE DE PRODUCTOS AGOTADOS - OSMOTEC TIENDA*\n\n`;
-            productosAgotados.forEach((p, index) => {
-                mensaje += `${index + 1}. *${p.nombre}* (Agotado)\n`;
-            });
-            mensaje += `\nSe requiere reabastecimiento urgente.`;
-
-            let urlWsp = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
-            window.open(urlWsp, '_blank');
+            aplicarFiltroReportes();
         }
 
         function seleccionarFechaDirectaReporte() {
-            const selector = document.getElementById('filtroPeriodoReporte');
-            if (selector) {
-                selector.value = 'por_dia';
-            }
-            aplicarFiltroReportes();
-        }
-
-        function manejarCambioPeriodoReporte() {
-            const filtro = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
+            const selectPeriodo = document.getElementById('filtroPeriodoReporte');
             const inputFecha = document.getElementById('fechaEspecificaReporte');
-            if (inputFecha) {
-                if (!inputFecha.value || filtro === 'dia') {
-                    inputFecha.value = obtenerFechaHoyISO();
-                }
+            if (inputFecha && inputFecha.value && selectPeriodo) {
+                selectPeriodo.value = 'por_dia';
             }
             aplicarFiltroReportes();
         }
 
-        function obtenerRegistrosFiltradosReporte() {
-            const filtro = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
+        function aplicarFiltroReportes() {
+            const periodo = document.getElementById('filtroPeriodoReporte')?.value || 'dia';
             const fechaElegida = document.getElementById('fechaEspecificaReporte')?.value || obtenerFechaHoyISO();
-            const hoyISO = obtenerFechaHoyISO();
-            const mesActualStr = new Date().toISOString().slice(0, 7);
+            const ahora = new Date();
+            const hoyLocalStr = ahora.toLocaleDateString();
 
             const ventasFiltradas = todasLasVentasGlobal.filter(v => {
-                if (filtro === 'dia') return registroCoincideFechaExacta(v, hoyISO);
-                if (filtro === 'por_dia') return registroCoincideFechaExacta(v, fechaElegida);
-                if (filtro === 'mes') return v.rawDate && v.rawDate.startsWith(mesActualStr);
+                if (periodo === 'todos') return true;
+                if (periodo === 'por_dia') return registroCoincideFechaExacta(v, fechaElegida);
+
+                if (v.rawDate) {
+                    const fechaVenta = new Date(v.rawDate);
+                    const mismoAnio = fechaVenta.getFullYear() === ahora.getFullYear();
+                    const mismoMes = mismoAnio && fechaVenta.getMonth() === ahora.getMonth();
+                    const mismoDia = mismoMes && fechaVenta.getDate() === ahora.getDate();
+                    if (periodo === 'dia') return mismoDia;
+                    if (periodo === 'mes') return mismoMes;
+                }
+                if (periodo === 'dia') return v.fecha && v.fecha.includes(hoyLocalStr);
+                if (periodo === 'mes') {
+                    const partes = hoyLocalStr.split('/');
+                    if (partes.length === 3) {
+                        const mesConCero = partes[1].padStart(2, '0');
+                        return v.fecha && (v.fecha.includes(`/${mesConCero}/${partes[2]}`) || v.fecha.includes(`/${partes[1]}/${partes[2]}`));
+                    }
+                }
                 return true;
             });
 
             const gastosFiltrados = todosLosGastosGlobal.filter(g => {
-                if (filtro === 'dia') return registroCoincideFechaExacta(g, hoyISO);
-                if (filtro === 'por_dia') return registroCoincideFechaExacta(g, fechaElegida);
-                if (filtro === 'mes') return g.rawDate && g.rawDate.startsWith(mesActualStr);
+                if (periodo === 'todos') return true;
+                if (periodo === 'por_dia') return registroCoincideFechaExacta(g, fechaElegida);
+
+                if (g.rawDate) {
+                    const fechaGasto = new Date(g.rawDate);
+                    const mismoAnio = fechaGasto.getFullYear() === ahora.getFullYear();
+                    const mismoMes = mismoAnio && fechaGasto.getMonth() === ahora.getMonth();
+                    const mismoDia = mismoMes && fechaGasto.getDate() === ahora.getDate();
+                    if (periodo === 'dia') return mismoDia;
+                    if (periodo === 'mes') return mismoMes;
+                }
+                if (periodo === 'dia') return g.fecha && g.fecha.includes(hoyLocalStr);
+                if (periodo === 'mes') {
+                    const partes = hoyLocalStr.split('/');
+                    if (partes.length === 3) {
+                        const mesConCero = partes[1].padStart(2, '0');
+                        return g.fecha && (g.fecha.includes(`/${mesConCero}/${partes[2]}`) || g.fecha.includes(`/${partes[1]}/${partes[2]}`));
+                    }
+                }
                 return true;
             });
 
-            return { ventasFiltradas, gastosFiltrados };
+            renderizarReportes(ventasFiltradas, gastosFiltrados);
         }
 
-        function aplicarFiltroReportes() {
-            const { ventasFiltradas, gastosFiltrados } = obtenerRegistrosFiltradosReporte();
-
-            let totalIngresos = 0;
-            let totalGanancias = 0;
-            let totalGastos = gastosFiltrados.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
-
-            ventasFiltradas.forEach(v => {
-                totalIngresos += Number(v.total) || 0;
-                if (v.gananciaTotal !== undefined) {
-                    totalGanancias += Number(v.gananciaTotal) || 0;
-                } else if (Array.isArray(v.productos)) {
-                    v.productos.forEach(p => {
-                        let costoItem = Number(p.costo) || 0;
-                        totalGanancias += ((Number(p.precio) || 0) - costoItem) * (Number(p.cantidad) || 0);
-                    });
-                }
-            });
-
-            const utilidadReal = totalGanancias - totalGastos;
-
-            document.getElementById('reporteTotalIngresos').textContent = `Q. ${totalIngresos.toFixed(2)}`;
-            document.getElementById('reporteTotalGanancia').textContent = `Q. ${totalGanancias.toFixed(2)}`;
-            document.getElementById('reporteTotalGastos').textContent = `Q. ${totalGastos.toFixed(2)}`;
-            document.getElementById('reporteUtilidadReal').textContent = `Q. ${utilidadReal.toFixed(2)}`;
-            document.getElementById('reporteTotalVentas').textContent = ventasFiltradas.length;
-
-            renderizarTablaReportes(ventasFiltradas);
-        }
-
-        function renderizarTablaReportes(ventasList) {
+        function renderizarReportes(ventas, gastosPeriodo = []) {
             const tabla = document.getElementById('tablaReporteVentas');
-            if (!tabla) return;
-            const txt = (document.getElementById('buscarReporteVentas')?.value || '').toLowerCase();
             tabla.innerHTML = '';
+            
+            let totalIngresos = 0;
+            let totalGanancia = 0;
+            let totalVentas = ventas.length;
+            let totalGastos = gastosPeriodo.reduce((acc, g) => acc + (Number(g.monto) || 0), 0);
 
-            if (ventasList.length === 0) {
-                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin ventas en este período.</td></tr>`;
+            if (ventas.length === 0) {
+                tabla.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-slate-500">Sin ventas en el período seleccionado.</td></tr>`;
+                document.getElementById('reporteTotalIngresos').textContent = "Q. 0.00";
+                document.getElementById('reporteTotalGanancia').textContent = "Q. 0.00";
+                document.getElementById('reporteTotalGastos').textContent = `Q. ${totalGastos.toFixed(2)}`;
+                document.getElementById('reporteUtilidadReal').textContent = `Q. ${(0 - totalGastos).toFixed(2)}`;
+                document.getElementById('reporteTotalVentas').textContent = "0";
                 return;
             }
 
-            ventasList.forEach(v => {
-                let prodStr = Array.isArray(v.productos)
-                    ? v.productos.map(p => `${p.cantidad}x ${p.nombre}`).join(', ')
-                    : 'Producto';
-                const cliTexto = `${v.clienteNombre || 'Consumidor Final'}${v.clienteNit && v.clienteNit !== 'CF' ? ` • NIT: ${v.clienteNit}` : ''}`;
+            ventas.forEach(v => {
+                let ventaMonto = v.total || 0;
+                let gananciaMonto = 0;
 
-                if (
-                    prodStr.toLowerCase().includes(txt) ||
-                    (v.fecha || '').toLowerCase().includes(txt) ||
-                    cliTexto.toLowerCase().includes(txt)
-                ) {
-                    let gananciaVenta = v.gananciaTotal || 0;
-                    if (!v.gananciaTotal && Array.isArray(v.productos)) {
-                        v.productos.forEach(p => {
-                            let costoItem = Number(p.costo) || 0;
-                            gananciaVenta += ((Number(p.precio) || 0) - costoItem) * (Number(p.cantidad) || 0);
-                        });
-                    }
-
-                    tabla.innerHTML += `
-                        <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40">
-                            <td class="p-3 text-slate-300">
-                                <div>${escapeHtml(v.fecha)}</div>
-                                <div class="text-[11px] font-bold text-cyan-400">👤 ${escapeHtml(cliTexto)}</div>
-                            </td>
-                            <td class="p-3 font-bold text-slate-200">${escapeHtml(prodStr)}</td>
-                            <td class="p-3 font-bold text-emerald-400">Q. ${(Number(v.total) || 0).toFixed(2)}</td>
-                            <td class="p-3 font-bold text-cyan-400">Q. ${gananciaVenta.toFixed(2)}</td>
-                            <td class="p-3 text-center">
-                                <button type="button" onclick="anularVentaYDevolverStock('${v.id}')" class="bg-red-950/60 text-red-400 hover:bg-red-900/60 text-xs px-2 py-1 rounded-lg font-bold border border-red-900/50">Anular</button>
-                            </td>
-                        </tr>
-                    `;
+                if (v.gananciaTotal !== undefined && v.gananciaTotal !== null) {
+                    gananciaMonto = v.gananciaTotal;
+                } else if (Array.isArray(v.productos)) {
+                    v.productos.forEach(p => {
+                        let costoItem = p.costo || 0;
+                        gananciaMonto += ((p.precio - costoItem) * p.cantidad);
+                    });
                 }
+
+                totalIngresos += ventaMonto;
+                totalGanancia += gananciaMonto;
+
+                let listaStr = "";
+                if (Array.isArray(v.productos)) {
+                    v.productos.forEach(p => {
+                        listaStr += `<div>• <b>${p.cantidad}x</b> ${escapeHtml(p.nombre)} (Q${(p.precio * p.cantidad).toFixed(2)})</div>`;
+                    });
+                }
+
+                const cliLabel = v.clienteNombre ? `${escapeHtml(v.clienteNombre)} (${escapeHtml(v.clienteNit || 'CF')})` : 'Consumidor Final';
+
+                tabla.innerHTML += `
+                    <tr class="hover:bg-slate-900/60 align-top border-b border-slate-800/40">
+                        <td class="p-3 text-slate-400">
+                            <div>${escapeHtml(v.fecha)}</div>
+                            <div class="text-[10px] text-cyan-300 font-bold mt-0.5">👤 ${cliLabel}</div>
+                        </td>
+                        <td class="p-3 text-slate-200">${listaStr}</td>
+                        <td class="p-3 font-bold text-emerald-400">Q. ${ventaMonto.toFixed(2)}</td>
+                        <td class="p-3 font-bold text-cyan-400">Q. ${gananciaMonto.toFixed(2)}</td>
+                        <td class="p-3 text-center">
+                            <button type="button" onclick="anularVentaYDevolverStock('${v.id}')" class="bg-red-950/60 hover:bg-red-900/60 text-red-400 text-[11px] px-2 py-1 rounded-lg font-bold border border-red-900/50">🗑️ Anular</button>
+                        </td>
+                    </tr>
+                `;
             });
+
+            const utilidadReal = totalGanancia - totalGastos;
+            document.getElementById('reporteTotalIngresos').textContent = `Q. ${totalIngresos.toFixed(2)}`;
+            document.getElementById('reporteTotalGanancia').textContent = `Q. ${totalGanancia.toFixed(2)}`;
+            document.getElementById('reporteTotalGastos').textContent = `Q. ${totalGastos.toFixed(2)}`;
+            document.getElementById('reporteUtilidadReal').textContent = `Q. ${utilidadReal.toFixed(2)}`;
+            document.getElementById('reporteTotalVentas').textContent = totalVentas;
         }
 
-        document.getElementById('buscarReporteVentas').addEventListener('input', () => aplicarFiltroReportes());
+        async function anularVentaYDevolverStock(ventaId) {
+            if (!confirm('¿Anular esta venta y devolver las unidades al inventario?')) return;
 
-        // ================= GARANTÍAS & QR (4 × 4 CM) =================
+            try {
+                const ventaRef = db.collection('ventas_tienda').doc(ventaId);
+                const ventaDoc = await ventaRef.get();
+                if (!ventaDoc.exists) {
+                    alert('La venta ya no existe.');
+                    return;
+                }
+
+                const ventaData = ventaDoc.data();
+                const items = Array.isArray(ventaData.productos) ? ventaData.productos : [];
+
+                for (const item of items) {
+                    const cantDevolver = Number(item.cantidad) || 0;
+                    if (cantDevolver <= 0) continue;
+
+                    let prodRef = null;
+                    if (item.id) {
+                        const docById = await db.collection('productos_tienda').doc(item.id).get();
+                        if (docById.exists) {
+                            prodRef = docById.ref;
+                        }
+                    }
+                    if (!prodRef && item.nombre) {
+                        const snapByName = await db.collection('productos_tienda').where('nombre', '==', item.nombre).limit(1).get();
+                        if (!snapByName.empty) {
+                            prodRef = snapByName.docs[0].ref;
+                        }
+                    }
+
+                    if (prodRef) {
+                        await db.runTransaction(async (tx) => {
+                            const snap = await tx.get(prodRef);
+                            if (snap.exists) {
+                                const actualStock = Number(snap.data().stock) || 0;
+                                tx.update(prodRef, { stock: actualStock + cantDevolver });
+                            }
+                        });
+                    }
+                }
+
+                await ventaRef.delete();
+                alert('¡Venta anulada y stock devuelto al inventario!');
+            } catch (err) {
+                console.error('Error al anular venta:', err);
+                alert('No se pudo anular la venta: ' + err.message);
+            }
+        }
+
+        function enviarWhatsAppAgotadosReportes() {
+            const agotados = todosLosProductosGlobal.filter(p => Number(p.stock || 0) === 0);
+            if (agotados.length === 0) {
+                alert('No hay productos agotados en el inventario actual.');
+                return;
+            }
+            const lista = agotados.map(p => `• *${p.nombre}* (0 unids)`).join('\n');
+            const mensaje = `⚠️ *REPORTE DE PRODUCTOS AGOTADOS - OSMOTEC TIENDA*\n\nLos siguientes productos requieren reabastecimiento:\n\n${lista}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(mensaje)}`, '_blank');
+        }
+
+        document.getElementById('buscarReporteVentas').addEventListener('input', (e) => {
+            const txt = e.target.value.toLowerCase();
+            const filtradas = todasLasVentasGlobal.filter(v =>
+                Array.isArray(v.productos) && v.productos.some(p => (p.nombre || '').toLowerCase().includes(txt))
+            );
+            renderizarReportes(filtradas);
+        });
+
+        document.getElementById('buscarTienda').addEventListener('input', (e) => {
+            const txt = e.target.value.toLowerCase();
+            renderizarInventario(todosLosProductosGlobal.filter(p => (p.nombre || '').toLowerCase().includes(txt)));
+        });
+
+        // ================= GARANTÍAS QR (HASTA 15 DÍAS + ESQUINA SUPERIOR IZQUIERDA) =================
         function poblarSelectGarantia() {
-            const select = document.getElementById('selectEquipoGarantia');
-            select.innerHTML = '<option value="">-- Seleccione --</option>';
+            const sel = document.getElementById('selectEquipoGarantia');
+            if (!sel) return;
+            const prevVal = sel.value;
+            sel.innerHTML = '<option value="">-- Seleccione --</option>';
+
             todasLasOrdenesGlobal.forEach(o => {
-                select.innerHTML += `<option value="${o.id}">#${o.numeroOrden || 1} - ${escapeHtml(o.marca)} ${escapeHtml(o.modelo)} (${escapeHtml(o.cliente)})</option>`;
+                sel.innerHTML += `<option value="${o.id}">#${o.numeroOrden || 1} - ${escapeHtml(o.marca)} ${escapeHtml(o.modelo)} (${escapeHtml(o.cliente)})</option>`;
             });
-            document.getElementById('infoTrabajoGarantia').value = '';
-            eqSeleccionadoGarantia = null;
+
+            if (prevVal) {
+                sel.value = prevVal;
+            }
         }
 
         function cargarDatosGarantia() {
             const id = document.getElementById('selectEquipoGarantia').value;
             eqSeleccionadoGarantia = todasLasOrdenesGlobal.find(o => o.id === id) || null;
             if (eqSeleccionadoGarantia) {
-                document.getElementById('infoTrabajoGarantia').value = `Cliente: ${eqSeleccionadoGarantia.cliente}\nEquipo: ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo}\nTrabajo: ${eqSeleccionadoGarantia.reporteFinal}`;
+                document.getElementById('infoTrabajoGarantia').value =
+                    `Orden #${eqSeleccionadoGarantia.numeroOrden || 1}\nCliente: ${eqSeleccionadoGarantia.cliente}\nEquipo: ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo}\nTrabajo: ${eqSeleccionadoGarantia.reporteFinal || 'En revisión'}`;
             } else {
                 document.getElementById('infoTrabajoGarantia').value = '';
             }
@@ -4022,137 +4148,110 @@
 
         function generarQR() {
             if (!eqSeleccionadoGarantia) { alert('Seleccione un equipo'); return; }
-            let dias = parseInt(document.getElementById('diasGarantia').value, 10);
-            if (isNaN(dias) || dias < 1 || dias > 15) { alert('Días de garantía debe ser entre 1 y 15'); return; }
+            let diasInput = parseInt(document.getElementById('diasGarantia').value, 10) || 15;
+            if (diasInput < 1) diasInput = 1;
+            if (diasInput > 15) diasInput = 15;
+            document.getElementById('diasGarantia').value = diasInput;
 
-            let hoy = new Date();
-            let vencimiento = new Date();
-            vencimiento.setDate(hoy.getDate() + dias);
-            let fechaVencStr = vencimiento.toLocaleDateString();
+            let fechaFin = new Date();
+            fechaFin.setDate(fechaFin.getDate() + diasInput);
+            let fechaStr = fechaFin.toLocaleDateString();
 
-            const contenidoQr = URL_FACEBOOK_OSMOTEC;
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
 
-            document.getElementById('qrcode').innerHTML = '';
-            new QRCode(document.getElementById('qrcode'), {
-                text: contenidoQr,
-                width: 82,
-                height: 82,
-                correctLevel: QRCode.CorrectLevel.M
-            });
+            let datosQR = `OSMOTEC | Orden #${eqSeleccionadoGarantia.numeroOrden || 1} | ${eqSeleccionadoGarantia.cliente} | ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo} | Garantía: ${diasInput} días (Vence: ${fechaStr}) | FB: ${URL_FACEBOOK_OSMOTEC}`;
+            new QRCode(qrContainer, { text: datosQR, width: 88, height: 88 });
 
-            document.getElementById('qrSiguenosBadge').textContent = "¡SÍGUENOS!";
-            document.getElementById('qrInfoTexto').textContent = `#${eqSeleccionadoGarantia.numeroOrden || 1} | ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo} | Vence: ${fechaVencStr}`;
+            document.getElementById('qrInfoTexto').textContent =
+                `#${eqSeleccionadoGarantia.numeroOrden || 1} • ${eqSeleccionadoGarantia.marca} ${eqSeleccionadoGarantia.modelo} • Vence: ${fechaStr}`;
         }
 
         function imprimirEtiquetaQRModal() {
-            const qrContainer = document.getElementById('qrcode');
-            const canvas = qrContainer.querySelector('canvas');
-            const imgEl = qrContainer.querySelector('img');
-            let qrDataUrl = '';
+            const qrCanvas = document.querySelector('#qrcode canvas');
+            const qrImg = document.querySelector('#qrcode img');
+            let dataUrl = '';
 
-            if (canvas) {
-                qrDataUrl = canvas.toDataURL('image/png');
-            } else if (imgEl && imgEl.src) {
-                qrDataUrl = imgEl.src;
-            } else {
+            if (qrCanvas) {
+                dataUrl = qrCanvas.toDataURL('image/png');
+            } else if (qrImg && qrImg.src) {
+                dataUrl = qrImg.src;
+            }
+
+            if (!dataUrl) {
                 alert('Primero genere la etiqueta QR.');
                 return;
             }
 
-            const infoTexto = document.getElementById('qrInfoTexto').textContent || '';
+            const textoInfo = document.getElementById('qrInfoTexto').textContent || '';
 
             const htmlEtiqueta = `
                 <!DOCTYPE html>
                 <html lang="es">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Etiqueta Garantía OSMOTEC (4x4 cm)</title>
+                    <title>Etiqueta QR OSMOTEC</title>
                     <style>
-                        @page {
-                            size: letter;
-                            margin: 0;
-                        }
-                        * {
-                            box-sizing: border-box;
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                        }
+                        @page { margin: 0; }
+                        * { box-sizing: border-box; }
                         html, body {
                             margin: 0;
                             padding: 0;
-                            width: 100%;
-                            height: 100%;
                             background: #ffffff;
                             font-family: Arial, sans-serif;
                         }
-                        .etiqueta-4x4 {
+                        .etiqueta-cuadro {
                             position: fixed;
                             top: 0;
                             left: 0;
                             width: 4cm;
                             height: 4cm;
                             padding: 2mm;
-                            border: 0.3mm dashed #64748b;
-                            background: #ffffff;
-                            color: #0f172a;
+                            border: 0.35mm dashed #334155;
                             display: flex;
                             flex-direction: column;
                             align-items: center;
                             justify-content: space-between;
                             text-align: center;
+                            background: #ffffff;
                             overflow: hidden;
                         }
                         .titulo-qr {
-                            font-size: 6.5pt;
-                            font-weight: 900;
-                            color: #0369a1;
-                            line-height: 1.05;
-                            letter-spacing: 0.2px;
+                            font-size: 7.5px;
+                            font-weight: 800;
+                            color: #0f172a;
+                            line-height: 1;
                         }
-                        .caja-qr {
-                            width: 2.3cm;
-                            height: 2.3cm;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                        }
-                        .caja-qr img {
-                            width: 2.2cm;
-                            height: 2.2cm;
-                            display: block;
+                        .qr-img {
+                            width: 2.35cm;
+                            height: 2.35cm;
+                            object-fit: contain;
                         }
                         .siguenos-qr {
-                            font-size: 6.2pt;
+                            font-size: 7px;
                             font-weight: 900;
-                            color: #0284c7;
+                            color: #1d4ed8;
                             letter-spacing: 0.4px;
-                            line-height: 1.05;
+                            line-height: 1;
                         }
-                        .pie-qr {
-                            font-size: 5.2pt;
-                            font-weight: 700;
+                        .detalle-qr {
+                            font-size: 6px;
+                            font-weight: 600;
                             color: #334155;
-                            line-height: 1.05;
-                            width: 100%;
+                            line-height: 1.1;
+                            max-width: 100%;
                             white-space: nowrap;
                             overflow: hidden;
                             text-overflow: ellipsis;
                         }
-                        @media print {
-                            .etiqueta-4x4 {
-                                border: none;
-                            }
-                        }
                     </style>
                 </head>
                 <body>
-                    <div class="etiqueta-4x4">
+                    <div class="etiqueta-cuadro">
                         <div class="titulo-qr">OSMOTEC • GARANTÍA</div>
-                        <div class="caja-qr">
-                            <img src="${qrDataUrl}" alt="QR Garantía">
-                        </div>
+                        <img class="qr-img" src="${dataUrl}" alt="QR Garantía">
                         <div class="siguenos-qr">¡SÍGUENOS!</div>
-                        <div class="pie-qr">${escapeHtml(infoTexto)}</div>
+                        <div class="detalle-qr">${escapeHtml(textoInfo)}</div>
                     </div>
                     <script>
                         window.addEventListener('load', function() {
@@ -4164,60 +4263,58 @@
             `;
 
             abrirVentanaImpresion(htmlEtiqueta, {
-                width: 450,
-                height: 450,
-                tituloFallback: 'Etiqueta QR Garantía OSMOTEC'
+                width: 420,
+                height: 420,
+                tituloFallback: 'Etiqueta QR OSMOTEC'
             });
         }
 
-        // ================= FICHA DE INGRESO PDF =================
-        function descargarTicketPDF(cliente, whatsapp, tipoEquipo, marca, modelo, errorReportado, accesorios, fecha, numOrden) {
+        // ================= FICHA DE SERVICIO PDF =================
+        function descargarTicketPDF(cliente, whatsapp, tipoEquipo, marca, modelo, errorReportado, accesorios, fecha, numeroOrden) {
             const srcOsmo = osmoImagenDataUrl || URL_LOGO_OSMO;
             const htmlFicha = `
                 <!DOCTYPE html>
                 <html lang="es">
                 <head>
                     <meta charset="UTF-8">
-                    <title>Ficha OSMOTEC #${escapeHtml(numOrden)}</title>
+                    <title>Ficha de Servicio #${escapeHtml(numeroOrden || 1)}</title>
                     <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        body { font-family: Arial, sans-serif; padding: 30px; color: #1e293b; }
-                        .ficha-box { border: 2px solid #2563eb; border-radius: 12px; padding: 24px; max-width: 750px; margin: 0 auto; position: relative; }
-                        .header { display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px; }
-                        .header-izq { display: flex; align-items: center; gap: 14px; }
-                        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; font-size: 13px; }
-                        .caja-detalle { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
-                        .firma-area { margin-top: 50px; text-align: center; }
-                        .linea-firma { border-top: 1px solid #1e293b; width: 250px; margin: 0 auto; padding-top: 5px; font-size: 12px; font-weight: bold; }
-                        .no-print { text-align: center; margin-top: 20px; }
+                        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        body { font-family: Arial, sans-serif; padding: 30px; color: #1e293b; position: relative; }
+                        .contenido-ficha { position: relative; z-index: 1; }
+                        .no-print { text-align: center; margin-top: 25px; }
                         @media print { .no-print { display: none; } }
                     </style>
                 </head>
                 <body>
-                    <div class="ficha-box">
-                        <div class="header">
-                            <div class="header-izq">
-                                <img src="${srcOsmo}" alt="Osmo" style="width: 4cm; height: 4.5cm; border-radius: 14px; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0;">
-                                <div>
-                                    <h1 style="margin:0; color:#1d4ed8; font-size:22px; font-weight:900;">OSMOTEC, Los Amates</h1>
-                                    <p style="margin:3px 0; font-size:11px; color:#475569;">Segundo nivel del mercado frente al gimnasio municipal, Los Amates, Izabal</p>
-                                    <p style="margin:3px 0; font-size:11px; color:#64748b;">Servicio Técnico Profesional • WhatsApp: 35650881 / 45011153</p>
-                                </div>
-                            </div>
-                            <div style="text-align:right;">
-                                <div style="background:#2563eb; color:white; padding:6px 12px; border-radius:6px; font-weight:bold; font-size:14px;">ORDEN #${escapeHtml(numOrden)}</div>
-                                <p style="margin:5px 0 0; font-size:11px; color:#64748b;">Ingreso: ${escapeHtml(fecha)}</p>
+                    <div class="contenido-ficha">
+                        <div style="display: flex; align-items: center; gap: 16px; border-bottom: 3px solid #2563eb; padding-bottom: 15px; margin-bottom: 20px;">
+                            <img src="${srcOsmo}" alt="Osmo" style="width: 4cm; height: 4.5cm; border-radius: 14px; object-fit: cover; border: 2px solid #2563eb; flex-shrink: 0;">
+                            <div>
+                                <h1 style="margin: 0; color: #1d4ed8; font-size: 24px; font-weight: 900;">OSMOTEC, Los Amates</h1>
+                                <p style="margin: 4px 0; font-size: 12px; color: #475569;">Segundo nivel del mercado frente al gimnasio municipal, Los Amates, Izabal</p>
+                                <p style="margin: 4px 0; font-size: 12px; color: #64748b;">Tel. 45011153 • NIT: 53050290</p>
+                                <p style="margin: 6px 0 0 0; font-size: 13px; font-weight: bold; color: #0f172a;">ORDEN DE SERVICIO #${escapeHtml(numeroOrden || 1)}</p>
                             </div>
                         </div>
-                        <div class="grid-2">
-                            <div class="caja-detalle"><b>Cliente:</b> ${escapeHtml(cliente)}<br><b>WhatsApp:</b> ${escapeHtml(whatsapp)}</div>
-                            <div class="caja-detalle"><b>Tipo:</b> ${escapeHtml(tipoEquipo)}<br><b>Equipo:</b> ${escapeHtml(marca)} ${escapeHtml(modelo)}</div>
+                        <p><b>Fecha de Ingreso:</b> ${escapeHtml(fecha)}</p>
+                        <p><b>Cliente:</b> ${escapeHtml(cliente)} | <b>WhatsApp:</b> ${escapeHtml(whatsapp)}</p>
+                        <p><b>Equipo:</b> ${escapeHtml(tipoEquipo)} — <b>${escapeHtml(marca)} ${escapeHtml(modelo)}</b></p>
+                        <p><b>Falla Reportada:</b> ${escapeHtml(errorReportado)}</p>
+                        <p><b>Accesorios:</b> ${escapeHtml(accesorios)}</p>
+                        <div style="margin-top: 25px; padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 12px;">
+                            <p style="margin: 0 0 6px 0;"><b>• Garantía:</b> Aplica únicamente sobre el trabajo realizado y/o repuestos instalados por un máximo de 15 días.</p>
+                            <p style="margin: 0 0 6px 0;"><b>• Equipos sin reclamar:</b> Transcurridos 30 días después de notificada la reparación, el taller no se hace responsable por pérdida, daño o abandono del equipo.</p>
+                            <p style="margin: 0;"><b>• Revisión y diagnóstico:</b> Toda revisión técnica genera un costo si el cliente decide no autorizar la reparación.</p>
                         </div>
-                        <div class="caja-detalle" style="margin-bottom:20px; font-size:13px;"><b>Falla / Error reportado:</b><br><span style="color:#dc2626; font-weight:bold;">${escapeHtml(errorReportado)}</span></div>
-                        <div class="caja-detalle" style="margin-bottom:20px; font-size:13px;"><b>Accesorios dejados:</b> ${escapeHtml(accesorios)}</div>
-                        <div class="firma-area"><div class="linea-firma">Firma de Conformidad del Cliente</div></div>
+                        <div style="margin-top: 70px; display: flex; justify-content: space-between; text-align: center; font-size: 12px;">
+                            <div style="width: 45%; border-top: 1px solid #475569; padding-top: 5px;">Firma Cliente</div>
+                            <div style="width: 45%; border-top: 1px solid #475569; padding-top: 5px;">Técnico / Taller OSMOTEC</div>
+                        </div>
+                        <div class="no-print">
+                            <button type="button" onclick="window.print()" style="background: #2563eb; color: white; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer;">🖨️ Imprimir Ficha de Servicio</button>
+                        </div>
                     </div>
-                    <div class="no-print"><button type="button" onclick="window.print()" style="background:#2563eb; color:white; border:none; padding:12px 24px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">🖨️ Imprimir Ficha</button></div>
                     <script>
                         window.addEventListener('load', function() {
                             setTimeout(function() { window.print(); }, 200);
@@ -4230,7 +4327,16 @@
             abrirVentanaImpresion(htmlFicha, {
                 width: 820,
                 height: 680,
-                tituloFallback: `Ficha OSMOTEC #${numOrden}`
+                tituloFallback: `Ficha de Servicio #${numeroOrden || 1}`
+            });
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js').catch(function (err) {
+                    console.warn('No se pudo registrar el Service Worker:', err);
+                });
             });
         }
     </script>
